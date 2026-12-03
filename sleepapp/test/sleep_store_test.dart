@@ -25,4 +25,18 @@ void main() {
     expect(stored.bedTargetMinutes, 375);
     expect(stored.bedTargetLastIncreaseDate, '2026-12-08');
   });
+
+  test('speichert und lädt den gewählten Anzeigemodus', () async {
+    final store = SleepStore();
+
+    await store.saveThemeMode('dark');
+
+    expect(await store.loadThemeMode(), 'dark');
+  });
+
+  test('weist unbekannte Anzeigemodi zurück', () async {
+    final store = SleepStore();
+
+    await expectLater(store.saveThemeMode('system'), throwsArgumentError);
+  });
 }

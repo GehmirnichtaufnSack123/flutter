@@ -1,8 +1,10 @@
 # SleepAI — Reset your sleep
 
-Flutter-App zur Erfassung und Auswertung des Schlafs mit einem sanft
-animierten, abstrahierten Waldhintergrund. Nächte und das Bettzeit-Ziel werden
-lokal auf dem jeweiligen Gerät gespeichert.
+SleepAI ist eine Flutter-App mit Startseite, Schlaftracker, Schlafwissen,
+praktischen Tipps und Einstellungen. Das ruhige, helle Design ist Standard;
+der bisherige dunkle Lavendel-Look ist als Nachtmodus verfügbar. Ein sanft
+animierter, abstrahierter Wald bildet den Hintergrund. Nächte, Bettzeit-Ziel
+und Darstellungsmodus werden lokal auf dem jeweiligen Gerät gespeichert.
 Das Bettzeit-Ziel kann nur in 15-Minuten-Schritten erhöht werden. Nach jeder
 Erhöhung sind sieben weitere Nächte mit einer durchschnittlichen
 Schlafeffizienz über 85 % nötig, bevor der nächste Schritt möglich ist.

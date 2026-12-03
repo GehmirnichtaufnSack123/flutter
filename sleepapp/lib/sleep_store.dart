@@ -20,6 +20,25 @@ class SleepStore {
   static const _entriesKey = 'sleepEntries';
   static const _bedTargetKey = 'sleepBedTargetMinutes';
   static const _bedTargetStateKey = 'sleepBedTargetState';
+  static const _themeModeKey = 'sleepThemeMode';
+
+  Future<String?> loadThemeMode() async {
+    final preferences = await SharedPreferences.getInstance();
+    final mode = preferences.getString(_themeModeKey);
+    if (mode == null || mode == 'light' || mode == 'dark') return mode;
+    throw const FormatException('Der gespeicherte Anzeigemodus ist ungültig.');
+  }
+
+  Future<void> saveThemeMode(String mode) async {
+    if (mode != 'light' && mode != 'dark') {
+      throw ArgumentError.value(mode, 'mode', 'Muss light oder dark sein.');
+    }
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setString(_themeModeKey, mode);
+    if (!saved) {
+      throw StateError('Der Anzeigemodus konnte nicht gespeichert werden.');
+    }
+  }
 
   Future<StoredSleepData> load() async {
     final preferences = await SharedPreferences.getInstance();

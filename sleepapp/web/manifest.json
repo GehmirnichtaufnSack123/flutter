@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0d0a14",
     "theme_color": "#0d0a14",
-    "description": "Schlaf erfassen und persönliche Schlafmuster entdecken.",
+    "description": "Schlaftracker, Schlafwissen und praktische Tipps für deinen Schlaf.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

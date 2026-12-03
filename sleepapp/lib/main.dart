@@ -2,23 +2,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'forest_background.dart';
+import 'app_shell.dart';
+import 'app_theme.dart';
 import 'sleep_entry.dart';
 import 'sleep_store.dart';
-
-const _background = Color(0xFF0D0A14);
-const _surface = Color(0xFF191522);
-const _surfaceRaised = Color(0xFF241D30);
-const _text = Color(0xFFF0E6FF);
-const _textMuted = Color(0xFFB4A9C3);
-const _accent = Color(0xFFC5A7FF);
-const _violet = Color(0xFFE2C7FF);
-const _success = Color(0xFFA1D6B0);
-const _warning = Color(0xFFE7C58A);
-const _danger = Color(0xFFEFA5A5);
-const _sleepColor = Color(0xFFB49AF2);
-const _awakeColor = Color(0xFFE5B58D);
-const _bedColor = Color(0xFF817092);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,80 +13,73 @@ Future<void> main() async {
   runApp(const SleepTrackerApp());
 }
 
-class SleepTrackerApp extends StatelessWidget {
+class SleepTrackerApp extends StatefulWidget {
   const SleepTrackerApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final colors =
-        ColorScheme.fromSeed(
-          seedColor: _accent,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: _accent,
-          secondary: _violet,
-          surface: _surface,
-          error: _danger,
-        );
+  State<SleepTrackerApp> createState() => _SleepTrackerAppState();
+}
 
+class _SleepTrackerAppState extends State<SleepTrackerApp> {
+  final SleepStore _settingsStore = SleepStore();
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  ThemeMode _themeMode = ThemeMode.light;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreThemeMode();
+  }
+
+  Future<void> _restoreThemeMode() async {
+    try {
+      final savedMode = await _settingsStore.loadThemeMode();
+      if (!mounted) return;
+      if (savedMode == 'dark') {
+        setState(() => _themeMode = ThemeMode.dark);
+      }
+    } on Object catch (error) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _messengerKey.currentState?.showSnackBar(
+          SnackBar(
+            content: Text('Einstellungen konnten nicht geladen werden: $error'),
+          ),
+        );
+      });
+    }
+  }
+
+  Future<void> _setThemeMode(ThemeMode mode) async {
+    final previousMode = _themeMode;
+    setState(() => _themeMode = mode);
+    try {
+      await _settingsStore.saveThemeMode(mode.name);
+    } on Object {
+      if (mounted) setState(() => _themeMode = previousMode);
+      rethrow;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SleepAI',
+      scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
       locale: const Locale('de'),
       supportedLocales: const [Locale('de')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: colors,
-        scaffoldBackgroundColor: _background,
-        dialogTheme: DialogThemeData(
-          backgroundColor: _surfaceRaised,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-            side: BorderSide(color: _violet.withValues(alpha: 0.12)),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationThemeData(
-          filled: true,
-          fillColor: _background,
-          hintStyle: const TextStyle(color: _textMuted),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 14,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: _violet.withValues(alpha: 0.12)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: _violet.withValues(alpha: 0.12)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _accent, width: 1.5),
-          ),
-        ),
-        timePickerTheme: TimePickerThemeData(
-          backgroundColor: _surfaceRaised,
-          hourMinuteColor: _surface,
-          hourMinuteTextColor: _accent,
-          dialBackgroundColor: _surface,
-          dialHandColor: _accent,
-          entryModeIconColor: _accent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-        ),
-        snackBarTheme: const SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-        ),
-        textTheme: ThemeData.dark().textTheme.apply(
-          bodyColor: const Color(0xFFF1F5F9),
-          displayColor: const Color(0xFFF1F5F9),
-        ),
+      theme: buildSleepTheme(Brightness.light),
+      darkTheme: buildSleepTheme(Brightness.dark),
+      themeMode: _themeMode,
+      home: AppShell(
+        trackerPage: const SleepTrackerPage(),
+        themeMode: _themeMode,
+        onThemeModeChanged: _setThemeMode,
       ),
-      home: const SleepTrackerPage(),
     );
   }
 }
@@ -239,7 +219,10 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: _danger),
+        SnackBar(
+          content: Text(message),
+          backgroundColor: context.sleepPalette.danger,
+        ),
       );
   }
 
@@ -248,7 +231,7 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: _surfaceRaised,
+      backgroundColor: context.sleepPalette.surfaceRaised,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -259,120 +242,69 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _background,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const AnimatedForestBackground(),
-          SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _loadError != null
-                      ? _LoadErrorView(message: _loadError!, onRetry: _loadData)
-                      : Column(
-                          children: [
-                            const SizedBox(height: 18),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(17),
-                                    gradient: const LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [_violet, _accent],
-                                    ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.nights_stay_rounded,
-                                    color: _background,
-                                    size: 26,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                const Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'SleepAI',
-                                      style: TextStyle(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.7,
-                                        color: Color(0xFFF0E6FF),
-                                      ),
-                                    ),
-                                    Text(
-                                      'Reset your sleep',
-                                      style: TextStyle(
-                                        color: _textMuted,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            _BedTargetPanel(
-                              target: _bedTarget,
-                              entries: _entries,
-                              lastIncreaseDate: _lastBedTargetIncreaseDate,
-                              updating: _updatingTarget,
-                              onExplain: _showSleepEducation,
-                              onDecrease: () =>
-                                  _changeBedTarget(-bedTargetStepMinutes),
-                              onIncrease: () =>
-                                  _changeBedTarget(bedTargetStepMinutes),
-                            ),
-                            const SizedBox(height: 16),
-                            _TabSelector(
-                              selectedIndex: _selectedTab,
-                              onSelected: (index) {
-                                setState(() => _selectedTab = index);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            Expanded(
-                              child: IndexedStack(
-                                index: _selectedTab,
-                                children: [
-                                  _SleepEntryForm(
-                                    entries: _entries,
-                                    bedTarget: _bedTarget,
-                                    onSave: _saveEntry,
-                                    onError: _showError,
-                                  ),
-                                  _HistoryTab(
-                                    entries: _entries,
-                                    onDelete: _deleteEntry,
-                                    onSaveComment: _saveComment,
-                                    onError: _showError,
-                                  ),
-                                  _StatsTab(
-                                    entries: _entries,
-                                    bedTarget: _bedTarget,
-                                    onOpenEntry: (entry) =>
-                                        _showEntryDetails(entry),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _loadError != null
+                  ? _LoadErrorView(message: _loadError!, onRetry: _loadData)
+                  : Column(
+                      children: [
+                        const SizedBox(height: 10),
+                        _BedTargetPanel(
+                          target: _bedTarget,
+                          entries: _entries,
+                          lastIncreaseDate: _lastBedTargetIncreaseDate,
+                          updating: _updatingTarget,
+                          onExplain: _showSleepEducation,
+                          onDecrease: () =>
+                              _changeBedTarget(-bedTargetStepMinutes),
+                          onIncrease: () =>
+                              _changeBedTarget(bedTargetStepMinutes),
                         ),
-                ),
-              ),
+                        const SizedBox(height: 16),
+                        _TabSelector(
+                          selectedIndex: _selectedTab,
+                          onSelected: (index) {
+                            setState(() => _selectedTab = index);
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: IndexedStack(
+                            index: _selectedTab,
+                            children: [
+                              _SleepEntryForm(
+                                entries: _entries,
+                                bedTarget: _bedTarget,
+                                onSave: _saveEntry,
+                                onError: _showError,
+                              ),
+                              _HistoryTab(
+                                entries: _entries,
+                                onDelete: _deleteEntry,
+                                onSaveComment: _saveComment,
+                                onError: _showError,
+                              ),
+                              _StatsTab(
+                                entries: _entries,
+                                bedTarget: _bedTarget,
+                                onOpenEntry: (entry) =>
+                                    _showEntryDetails(entry),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -394,6 +326,8 @@ class _SleepEducationSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
       child: Column(
@@ -402,13 +336,15 @@ class _SleepEducationSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.spa_outlined, color: _accent, size: 25),
+              Icon(Icons.spa_outlined, color: palette.accent, size: 25),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'CBT-I & Schlafrestriktion',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(color: _text, fontWeight: FontWeight.w700),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               IconButton(
@@ -419,13 +355,13 @@ class _SleepEducationSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Die kognitive Verhaltenstherapie bei Insomnie (CBT-I) ist eine '
             'empfohlene Behandlung bei anhaltenden Schlafproblemen. '
             'Schlafrestriktion ist nur ein möglicher Baustein: Sie strukturiert '
             'die Zeit im Bett anhand des Schlafprotokolls. SleepAI erklärt '
             'Grundlagen und erfasst Schlafdaten, ersetzt aber keine Therapie.',
-            style: TextStyle(color: _textMuted, height: 1.55),
+            style: TextStyle(color: palette.textMuted, height: 1.55),
           ),
           const SizedBox(height: 20),
           const _EducationTip(
@@ -454,15 +390,17 @@ class _SleepEducationSheet extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: _warning.withValues(alpha: 0.1),
+              color: palette.warning.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _warning.withValues(alpha: 0.28)),
+              border: Border.all(
+                color: palette.warning.withValues(alpha: 0.28),
+              ),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.health_and_safety_outlined, color: _warning),
-                SizedBox(width: 10),
+                Icon(Icons.health_and_safety_outlined, color: palette.warning),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Ein verkürztes Schlaffenster kann vorübergehend müder '
@@ -472,7 +410,11 @@ class _SleepEducationSheet extends StatelessWidget {
                     'beruflich bzw. beim Fahren besonders wach sein musst. '
                     'Bei anhaltenden Beschwerden wende dich an medizinisches '
                     'Fachpersonal.',
-                    style: TextStyle(color: _text, height: 1.5, fontSize: 13),
+                    style: TextStyle(
+                      color: palette.text,
+                      height: 1.5,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -505,10 +447,12 @@ class _EducationTip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: _accent, size: 21),
+        Icon(icon, color: palette.accent, size: 21),
         const SizedBox(width: 11),
         Expanded(
           child: Column(
@@ -516,15 +460,15 @@ class _EducationTip extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: _text,
+                style: TextStyle(
+                  color: palette.text,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 body,
-                style: const TextStyle(color: _textMuted, height: 1.5),
+                style: TextStyle(color: palette.textMuted, height: 1.5),
               ),
             ],
           ),
@@ -542,13 +486,15 @@ class _LoadErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: _danger, size: 36),
+            Icon(Icons.error_outline, color: palette.danger, size: 36),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -581,6 +527,8 @@ class _BedTargetPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     final eligibleEntries = entries
         .where(
           (entry) =>
@@ -618,20 +566,20 @@ class _BedTargetPanel extends StatelessWidget {
         : 'Ø $periodDescription: $averageLabel % · Erhöhung erst über 85 %.';
 
     return _Panel(
-      color: const Color(0xFF211A2D),
-      borderColor: _accent.withValues(alpha: 0.24),
+      color: palette.surfaceRaised.withValues(alpha: 0.95),
+      borderColor: palette.accent.withValues(alpha: 0.24),
       padding: const EdgeInsets.fromLTRB(16, 13, 16, 12),
       child: Column(
         children: [
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.bedtime_outlined, color: _accent, size: 16),
-              SizedBox(width: 7),
+              Icon(Icons.bedtime_outlined, color: palette.accent, size: 16),
+              const SizedBox(width: 7),
               Text(
                 'ZIEL-BETTZEIT',
                 style: TextStyle(
-                  color: _accent,
+                  color: palette.accent,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
@@ -654,8 +602,8 @@ class _BedTargetPanel extends StatelessWidget {
                 child: Text(
                   formatBedTarget(target),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFFF0E6FF),
+                  style: TextStyle(
+                    color: palette.text,
                     fontSize: 23,
                     fontWeight: FontWeight.w700,
                   ),
@@ -672,22 +620,22 @@ class _BedTargetPanel extends StatelessWidget {
             hint,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: canIncrease ? _success : _textMuted,
+              color: canIncrease ? palette.success : palette.textMuted,
               fontSize: 12,
               height: 1.35,
             ),
           ),
           const SizedBox(height: 3),
-          const Text(
+          Text(
             'Änderung in 15-Minuten-Schritten',
-            style: TextStyle(color: _textMuted, fontSize: 11),
+            style: TextStyle(color: palette.textMuted, fontSize: 11),
           ),
           TextButton.icon(
             onPressed: onExplain,
             icon: const Icon(Icons.info_outline, size: 16),
             label: const Text('CBT-I & Schlafrestriktion verstehen'),
             style: TextButton.styleFrom(
-              foregroundColor: _accent,
+              foregroundColor: palette.accent,
               visualDensity: VisualDensity.compact,
             ),
           ),
@@ -705,15 +653,17 @@ class _TargetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return SizedBox(
       width: 42,
       height: 42,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
+          foregroundColor: palette.text,
           padding: EdgeInsets.zero,
-          side: BorderSide(color: _bedColor.withValues(alpha: 0.35)),
+          side: BorderSide(color: palette.bed.withValues(alpha: 0.35)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -732,12 +682,14 @@ class _TabSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     const labels = ['Eintragen', 'Historie', 'Statistik'];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: _surface,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        color: palette.surface,
+        border: Border.all(color: palette.violet.withValues(alpha: 0.16)),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -748,7 +700,7 @@ class _TabSelector extends StatelessWidget {
               padding: const EdgeInsets.all(2),
               child: Material(
                 color: selected
-                    ? _accent.withValues(alpha: 0.2)
+                    ? palette.accent.withValues(alpha: 0.2)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(10),
                 child: InkWell(
@@ -760,7 +712,7 @@ class _TabSelector extends StatelessWidget {
                       labels[index],
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: selected ? _accent : _textMuted,
+                        color: selected ? palette.accent : palette.textMuted,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                       ),
@@ -876,6 +828,8 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
@@ -895,9 +849,9 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
                   onTap: _chooseDate,
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'Uhrzeit im 24-Stunden-Format · Stunde und Minute separat eingeben',
-                  style: TextStyle(color: _textMuted, fontSize: 12),
+                  style: TextStyle(color: palette.textMuted, fontSize: 12),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -954,11 +908,11 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
                   ],
                 ),
                 if (_awakeControllers.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       'Keine Wachphasen hinzugefügt',
-                      style: TextStyle(color: _textMuted, fontSize: 13),
+                      style: TextStyle(color: palette.textMuted, fontSize: 13),
                     ),
                   ),
                 for (var index = 0; index < _awakeControllers.length; index++)
@@ -991,7 +945,7 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
                               _awakeControllers.removeAt(index).dispose();
                             });
                           },
-                          icon: const Icon(Icons.close, color: _textMuted),
+                          icon: Icon(Icons.close, color: palette.textMuted),
                         ),
                       ],
                     ),
@@ -1080,8 +1034,10 @@ class _PickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Material(
-      color: _background,
+      color: palette.background,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -1091,14 +1047,14 @@ class _PickerField extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 13),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+            border: Border.all(color: palette.violet.withValues(alpha: 0.22)),
           ),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: _textMuted),
+              Icon(icon, size: 18, color: palette.textMuted),
               const SizedBox(width: 10),
               Expanded(child: Text(label)),
-              const Icon(Icons.expand_more, color: _textMuted),
+              Icon(Icons.expand_more, color: palette.textMuted),
             ],
           ),
         ),
@@ -1122,6 +1078,8 @@ class _HistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     if (entries.isEmpty) {
       return const _EmptyState(
         icon: Icons.history,
@@ -1135,7 +1093,9 @@ class _HistoryTab extends StatelessWidget {
       itemBuilder: (context, index) {
         final entry = entries[index];
         final calculation = entry.calculation;
-        final statusColor = entry.bedTargetExceeded ? _danger : _success;
+        final statusColor = entry.bedTargetExceeded
+            ? palette.danger
+            : palette.success;
         final status = entry.bedTargetExceeded
             ? 'Bettzeit überzogen · Ziel ${formatBedTarget(entry.bedTargetAtEntry)}'
             : 'Bettzeit eingehalten · Ziel ${formatBedTarget(entry.bedTargetAtEntry)}';
@@ -1164,7 +1124,8 @@ class _HistoryTab extends StatelessWidget {
                           Expanded(
                             child: Text(
                               _dateLabel(DateTime.parse(entry.date)),
-                              style: const TextStyle(
+                              style: TextStyle(
+                                color: palette.text,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                               ),
@@ -1175,7 +1136,10 @@ class _HistoryTab extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 18,
-                              color: _efficiencyColor(calculation.efficiency),
+                              color: _efficiencyColor(
+                                calculation.efficiency,
+                                palette,
+                              ),
                             ),
                           ),
                         ],
@@ -1210,8 +1174,8 @@ class _HistoryTab extends StatelessWidget {
                           entry.comment,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: _textMuted,
+                          style: TextStyle(
+                            color: palette.textMuted,
                             fontSize: 13,
                           ),
                         ),
@@ -1220,7 +1184,7 @@ class _HistoryTab extends StatelessWidget {
                   ),
                 ),
               ),
-              const Divider(height: 1, color: Color(0x1FFFFFFF)),
+              Divider(height: 1, color: palette.violet.withValues(alpha: 0.18)),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
@@ -1254,7 +1218,7 @@ class _HistoryTab extends StatelessWidget {
                   },
                   icon: const Icon(Icons.delete_outline, size: 18),
                   label: const Text('Löschen'),
-                  style: TextButton.styleFrom(foregroundColor: _danger),
+                  style: TextButton.styleFrom(foregroundColor: palette.danger),
                 ),
               ),
             ],
@@ -1377,6 +1341,7 @@ class _EntrySummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
     final calculation = entry.calculation;
     return _Panel(
       child: Column(
@@ -1407,7 +1372,7 @@ class _EntrySummary extends StatelessWidget {
           _SummaryMetric(
             label: 'Schlafeffizienz',
             value: '${calculation.efficiency}%',
-            valueColor: _efficiencyColor(calculation.efficiency),
+            valueColor: _efficiencyColor(calculation.efficiency, palette),
           ),
           const SizedBox(height: 12),
           _SleepTimeline(entry: entry),
@@ -1415,18 +1380,18 @@ class _EntrySummary extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(entry.bedTime, style: const TextStyle(color: _textMuted)),
-              Text(entry.wakeTime, style: const TextStyle(color: _textMuted)),
+              Text(entry.bedTime, style: TextStyle(color: palette.textMuted)),
+              Text(entry.wakeTime, style: TextStyle(color: palette.textMuted)),
             ],
           ),
           const SizedBox(height: 8),
-          const Wrap(
+          Wrap(
             spacing: 14,
             runSpacing: 6,
             children: [
-              _LegendItem(color: _sleepColor, label: 'Schlaf'),
-              _LegendItem(color: _awakeColor, label: 'Wach'),
-              _LegendItem(color: _bedColor, label: 'Im Bett (wach)'),
+              _LegendItem(color: palette.sleep, label: 'Schlaf'),
+              _LegendItem(color: palette.awake, label: 'Wach'),
+              _LegendItem(color: palette.bed, label: 'Im Bett (wach)'),
             ],
           ),
         ],
@@ -1442,6 +1407,7 @@ class _SleepTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
     final calculation = entry.calculation;
     if (calculation.timeInBed == 0) return const SizedBox.shrink();
 
@@ -1460,14 +1426,14 @@ class _SleepTimeline extends StatelessWidget {
             height: 18,
             child: Stack(
               children: [
-                Container(color: _bedColor.withValues(alpha: 0.35)),
+                Container(color: palette.bed.withValues(alpha: 0.35)),
                 if (sleepWidth > 0)
                   Positioned(
                     left: sleepStart,
                     width: sleepWidth,
                     top: 0,
                     bottom: 0,
-                    child: Container(color: _sleepColor),
+                    child: Container(color: palette.sleep),
                   ),
                 if (awakeWidth > 0 && sleepWidth > 0)
                   Positioned(
@@ -1475,7 +1441,7 @@ class _SleepTimeline extends StatelessWidget {
                     width: awakeWidth,
                     top: 0,
                     bottom: 0,
-                    child: Container(color: _awakeColor),
+                    child: Container(color: palette.awake),
                   ),
               ],
             ),
@@ -1494,6 +1460,8 @@ class _LegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1503,7 +1471,7 @@ class _LegendItem extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: _textMuted, fontSize: 11)),
+        Text(label, style: TextStyle(color: palette.textMuted, fontSize: 11)),
       ],
     );
   }
@@ -1529,6 +1497,7 @@ class _StatsTabState extends State<_StatsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
     final entries = widget.entries;
     if (entries.isEmpty) {
       return const _EmptyState(
@@ -1622,7 +1591,7 @@ class _StatsTabState extends State<_StatsTab> {
                     Text(
                       '$averageEfficiency%',
                       style: TextStyle(
-                        color: _efficiencyColor(averageEfficiency),
+                        color: _efficiencyColor(averageEfficiency, palette),
                         fontSize: 42,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1630,7 +1599,7 @@ class _StatsTabState extends State<_StatsTab> {
                     Text(
                       'Durchschnitt dieser Periode · '
                       '${_nightCountLabel(periodEntries.length)}',
-                      style: const TextStyle(color: _textMuted),
+                      style: TextStyle(color: palette.textMuted),
                     ),
                     const SizedBox(height: 8),
                     _QualityBadge(efficiency: averageEfficiency),
@@ -1677,7 +1646,7 @@ class _StatsTabState extends State<_StatsTab> {
                   averageSleep,
                   periodEntries.length,
                 ),
-                style: const TextStyle(height: 1.5, color: Color(0xFFDCE3F0)),
+                style: TextStyle(height: 1.5, color: palette.text),
               ),
             ],
           ),
@@ -1704,21 +1673,21 @@ class _StatsTabState extends State<_StatsTab> {
                   valueFor: (entry) => entry.calculation.efficiency,
                   maximum: 100,
                   colorFor: (entry) =>
-                      _efficiencyColor(entry.calculation.efficiency),
+                      _efficiencyColor(entry.calculation.efficiency, palette),
                   valueLabel: (entry) => '${entry.calculation.efficiency}%',
                   onTap: widget.onOpenEntry,
                 )
               else
-                const Text(
+                Text(
                   'Mindestens 2 Nächte in dieser Periode nötig für den Verlauf.',
-                  style: TextStyle(color: _textMuted, fontSize: 12),
+                  style: TextStyle(color: palette.textMuted, fontSize: 12),
                 ),
               if (chronological.length >= 3)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
                     _trendLabel(chronological),
-                    style: const TextStyle(color: _textMuted, fontSize: 12),
+                    style: TextStyle(color: palette.textMuted, fontSize: 12),
                   ),
                 ),
             ],
@@ -1743,7 +1712,7 @@ class _StatsTabState extends State<_StatsTab> {
               Text(
                 'Ziel: ${formatBedTarget(widget.bedTarget)} · Rot = '
                 'mehr als 15 Min über dem damaligen Ziel',
-                style: const TextStyle(color: _textMuted, fontSize: 11),
+                style: TextStyle(color: palette.textMuted, fontSize: 11),
               ),
               const SizedBox(height: 12),
               if (chronological.length >= 2)
@@ -1754,15 +1723,15 @@ class _StatsTabState extends State<_StatsTab> {
                       .map((entry) => entry.calculation.timeInBed)
                       .fold<int>(widget.bedTarget, (a, b) => a > b ? a : b),
                   colorFor: (entry) =>
-                      entry.bedTargetExceeded ? _danger : _bedColor,
+                      entry.bedTargetExceeded ? palette.danger : palette.bed,
                   valueLabel: (entry) =>
                       _shortDuration(entry.calculation.timeInBed),
                   onTap: widget.onOpenEntry,
                 )
               else
-                const Text(
+                Text(
                   'Mindestens 2 Nächte in dieser Periode nötig für den Verlauf.',
-                  style: TextStyle(color: _textMuted, fontSize: 12),
+                  style: TextStyle(color: palette.textMuted, fontSize: 12),
                 ),
             ],
           ),
@@ -1780,24 +1749,24 @@ class _StatsTabState extends State<_StatsTab> {
                 label: '≥ 85 %',
                 count: good,
                 total: entries.length,
-                color: _success,
+                color: palette.success,
               ),
               _QualityRow(
                 label: '70–84 %',
                 count: medium,
                 total: entries.length,
-                color: _warning,
+                color: palette.warning,
               ),
               _QualityRow(
                 label: '< 70 %',
                 count: low,
                 total: entries.length,
-                color: _danger,
+                color: palette.danger,
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'App-interne Gruppierung, keine medizinische Bewertung.',
-                style: TextStyle(color: _textMuted, fontSize: 11),
+                style: TextStyle(color: palette.textMuted, fontSize: 11),
               ),
             ],
           ),
@@ -1825,7 +1794,7 @@ class _StatsTabState extends State<_StatsTab> {
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
                     'Schwankungsbreite: $range Prozentpunkte',
-                    style: const TextStyle(color: _textMuted, fontSize: 12),
+                    style: TextStyle(color: palette.textMuted, fontSize: 12),
                   ),
                 ),
             ],
@@ -1841,7 +1810,7 @@ class _StatsTabState extends State<_StatsTab> {
               _AverageRow(
                 label: 'Ø Schlafeffizienz',
                 value: '$overallEfficiency%',
-                color: _efficiencyColor(overallEfficiency),
+                color: _efficiencyColor(overallEfficiency, palette),
               ),
               _AverageRow(
                 label: 'Ø Bettzeit',
@@ -1887,6 +1856,7 @@ class _PeriodNavigator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
     final periodLabel = offset == 0
         ? entries.length < 7
               ? 'Aktuelle Periode · ${_nightCountLabel(entries.length)}'
@@ -1914,7 +1884,7 @@ class _PeriodNavigator extends StatelessWidget {
               ),
               Text(
                 range,
-                style: const TextStyle(color: _textMuted, fontSize: 11),
+                style: TextStyle(color: palette.textMuted, fontSize: 11),
               ),
             ],
           ),
@@ -1948,6 +1918,7 @@ class _BarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
     final safeMaximum = maximum <= 0 ? 1 : maximum;
     return SizedBox(
       height: 132,
@@ -1969,9 +1940,9 @@ class _BarChart extends StatelessWidget {
                       child: FittedBox(
                         child: Text(
                           valueLabel(entry),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10,
-                            color: _textMuted,
+                            color: palette.textMuted,
                           ),
                         ),
                       ),
@@ -1999,7 +1970,7 @@ class _BarChart extends StatelessWidget {
                         'd.M.',
                         'de_DE',
                       ).format(DateTime.parse(entry.date)),
-                      style: const TextStyle(fontSize: 9, color: _textMuted),
+                      style: TextStyle(fontSize: 9, color: palette.textMuted),
                     ),
                   ],
                 ),
@@ -2019,12 +1990,13 @@ class _QualityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
     final label = efficiency >= 85
         ? 'Sehr gut'
         : efficiency >= 70
         ? 'Solide'
         : 'Ausbaufähig';
-    final color = _efficiencyColor(efficiency);
+    final color = _efficiencyColor(efficiency, palette);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
@@ -2054,13 +2026,15 @@ class _QualityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(
         children: [
           SizedBox(
             width: 74,
-            child: Text(label, style: const TextStyle(color: _textMuted)),
+            child: Text(label, style: TextStyle(color: palette.textMuted)),
           ),
           Expanded(
             child: ClipRRect(
@@ -2069,7 +2043,7 @@ class _QualityRow extends StatelessWidget {
                 value: total == 0 ? 0 : count / total,
                 minHeight: 7,
                 color: color,
-                backgroundColor: _surfaceRaised,
+                backgroundColor: palette.surfaceRaised,
               ),
             ),
           ),
@@ -2088,27 +2062,29 @@ class _HighlightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _background,
+        color: palette.background,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(color: _textMuted)),
+          Text(label, style: TextStyle(color: palette.textMuted)),
           const SizedBox(height: 4),
           Text(
             '${entry.calculation.efficiency}%',
             style: TextStyle(
-              color: _efficiencyColor(entry.calculation.efficiency),
+              color: _efficiencyColor(entry.calculation.efficiency, palette),
               fontSize: 22,
               fontWeight: FontWeight.w700,
             ),
           ),
           Text(
             _dateLabel(DateTime.parse(entry.date), short: true),
-            style: const TextStyle(color: _textMuted, fontSize: 12),
+            style: TextStyle(color: palette.textMuted, fontSize: 12),
           ),
         ],
       ),
@@ -2124,6 +2100,8 @@ class _CompactMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Column(
       children: [
         FittedBox(
@@ -2136,7 +2114,7 @@ class _CompactMetric extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: _textMuted, fontSize: 11),
+          style: TextStyle(color: palette.textMuted, fontSize: 11),
         ),
       ],
     );
@@ -2152,12 +2130,14 @@ class _AverageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: const TextStyle(color: _textMuted)),
+            child: Text(label, style: TextStyle(color: palette.textMuted)),
           ),
           Text(
             value,
@@ -2177,12 +2157,14 @@ class _MetaText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: _textMuted),
+        Icon(icon, size: 15, color: palette.textMuted),
         const SizedBox(width: 4),
-        Text(text, style: const TextStyle(color: _textMuted, fontSize: 12)),
+        Text(text, style: TextStyle(color: palette.textMuted, fontSize: 12)),
       ],
     );
   }
@@ -2201,10 +2183,12 @@ class _SummaryMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: _background,
+        color: palette.background,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -2218,7 +2202,7 @@ class _SummaryMetric extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          Text(label, style: const TextStyle(color: _textMuted, fontSize: 11)),
+          Text(label, style: TextStyle(color: palette.textMuted, fontSize: 11)),
         ],
       ),
     );
@@ -2229,28 +2213,30 @@ class _Panel extends StatelessWidget {
   const _Panel({
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.color = _surface,
+    this.color,
     this.borderColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color color;
+  final Color? color;
   final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: color ?? palette.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: borderColor ?? Colors.white.withValues(alpha: 0.08),
+          color: borderColor ?? palette.violet.withValues(alpha: 0.16),
         ),
         boxShadow: [
           BoxShadow(
-            color: _violet.withValues(alpha: 0.035),
+            color: palette.violet.withValues(alpha: 0.035),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -2268,9 +2254,15 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Text(
       text,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      style: TextStyle(
+        color: palette.text,
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 }
@@ -2282,10 +2274,12 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Text(
       text,
-      style: const TextStyle(
-        color: Color(0xFFC8D2E2),
+      style: TextStyle(
+        color: palette.textMuted,
         fontWeight: FontWeight.w600,
         fontSize: 13,
       ),
@@ -2301,18 +2295,20 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: _accent, size: 38),
+            Icon(icon, color: palette.accent, size: 38),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _textMuted, height: 1.5),
+              style: TextStyle(color: palette.textMuted, height: 1.5),
             ),
           ],
         ),
@@ -2321,10 +2317,10 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-Color _efficiencyColor(int efficiency) {
-  if (efficiency >= 85) return _success;
-  if (efficiency >= 70) return _warning;
-  return _danger;
+Color _efficiencyColor(int efficiency, SleepPalette palette) {
+  if (efficiency >= 85) return palette.success;
+  if (efficiency >= 70) return palette.warning;
+  return palette.danger;
 }
 
 String _dateLabel(DateTime date, {bool short = false}) {
