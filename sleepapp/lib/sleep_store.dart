@@ -115,6 +115,25 @@ class SleepStore {
     }
   }
 
+  Future<void> clearSleepData() async {
+    final preferences = await SharedPreferences.getInstance();
+    for (final key in [
+      _entriesKey,
+      _bedTargetKey,
+      _bedTargetStateKey,
+      'sleepKnowledgeCompletedModules',
+      'sleepKnowledgeCertificateDate',
+      'sleepKnowledgeLatestScore',
+    ]) {
+      final removed = await preferences.remove(key);
+      if (!removed) {
+        throw StateError(
+          'Gespeicherte Schlafdaten konnten nicht gelöscht werden.',
+        );
+      }
+    }
+  }
+
   int _normalizeBedTarget(int minutes) {
     if (minutes < minimumBedTargetMinutes) return minimumBedTargetMinutes;
     return (minutes / bedTargetStepMinutes).round() * bedTargetStepMinutes;

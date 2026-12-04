@@ -39,4 +39,24 @@ void main() {
 
     await expectLater(store.saveThemeMode('system'), throwsArgumentError);
   });
+
+  test('löscht Schlafdaten, erhält aber den Anzeigemodus', () async {
+    SharedPreferences.setMockInitialValues({
+      'sleepEntries': '[]',
+      'sleepBedTargetMinutes': 390,
+      'sleepBedTargetState': '{"minutes":390,"lastIncreaseDate":"2026-12-08"}',
+      'sleepThemeMode': 'dark',
+    });
+
+    await SleepStore().clearSleepData();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('sleepEntries'), isNull);
+    expect(preferences.getInt('sleepBedTargetMinutes'), isNull);
+    expect(preferences.getString('sleepBedTargetState'), isNull);
+    expect(preferences.getString('sleepThemeMode'), 'dark');
+    final stored = await SleepStore().load();
+    expect(stored.entries, isEmpty);
+    expect(stored.bedTargetMinutes, 360);
+  });
 }

@@ -293,9 +293,9 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
                               ),
                               _StatsTab(
                                 entries: _entries,
-                                bedTarget: _bedTarget,
                                 onOpenEntry: (entry) =>
                                     _showEntryDetails(entry),
+                                onExplain: _showSleepEducation,
                               ),
                             ],
                           ),
@@ -1480,13 +1480,13 @@ class _LegendItem extends StatelessWidget {
 class _StatsTab extends StatefulWidget {
   const _StatsTab({
     required this.entries,
-    required this.bedTarget,
     required this.onOpenEntry,
+    required this.onExplain,
   });
 
   final List<SleepEntry> entries;
-  final int bedTarget;
   final ValueChanged<SleepEntry> onOpenEntry;
+  final VoidCallback onExplain;
 
   @override
   State<_StatsTab> createState() => _StatsTabState();
@@ -1503,7 +1503,8 @@ class _StatsTabState extends State<_StatsTab> {
       return const _EmptyState(
         icon: Icons.insights_outlined,
         message:
-            'Noch zu wenig Daten für Statistiken.\nErfasse ein paar Nächte.',
+            'Noch keine Daten für deinen Wochenrückblick.\n'
+            'Erfasse eine Nacht, um zu beginnen.',
       );
     }
 
@@ -1513,13 +1514,8 @@ class _StatsTabState extends State<_StatsTab> {
     final start = offset * periodSize;
     final periodEntries = entries.skip(start).take(periodSize).toList();
     final chronological = periodEntries.reversed.toList();
-    final calculations = entries.map((entry) => entry.calculation).toList();
-    final periodEfficiencies = periodEntries
-        .map((entry) => entry.calculation.efficiency)
-        .toList();
-    final averageEfficiency = _average(periodEfficiencies);
-    final averageBed = _average(
-      periodEntries.map((entry) => entry.calculation.timeInBed),
+    final averageEfficiency = _average(
+      periodEntries.map((entry) => entry.calculation.efficiency),
     );
     final averageSleep = _average(
       periodEntries.map((entry) => entry.calculation.sleepDuration),
@@ -1527,45 +1523,6 @@ class _StatsTabState extends State<_StatsTab> {
     final averageLatency = _average(
       periodEntries.map((entry) => entry.calculation.sleepLatency),
     );
-    final best = entries.reduce(
-      (left, right) =>
-          left.calculation.efficiency >= right.calculation.efficiency
-          ? left
-          : right,
-    );
-    final worst = entries.reduce(
-      (left, right) =>
-          left.calculation.efficiency <= right.calculation.efficiency
-          ? left
-          : right,
-    );
-    final overallEfficiency = _average(
-      calculations.map((calculation) => calculation.efficiency),
-    );
-    final overallBed = _average(
-      calculations.map((calculation) => calculation.timeInBed),
-    );
-    final overallSleep = _average(
-      calculations.map((calculation) => calculation.sleepDuration),
-    );
-    final overallLatency = _average(
-      calculations.map((calculation) => calculation.sleepLatency),
-    );
-    final overallAwake = _average(
-      calculations.map((calculation) => calculation.midNightAwake),
-    );
-    final good = calculations.where((calc) => calc.efficiency >= 85).length;
-    final medium = calculations
-        .where((calc) => calc.efficiency >= 70 && calc.efficiency < 85)
-        .length;
-    final low = calculations.where((calc) => calc.efficiency < 70).length;
-    final range =
-        calculations
-            .map((calculation) => calculation.efficiency)
-            .reduce((a, b) => a > b ? a : b) -
-        calculations
-            .map((calculation) => calculation.efficiency)
-            .reduce((a, b) => a < b ? a : b);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -1574,7 +1531,13 @@ class _StatsTabState extends State<_StatsTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SectionTitle('Schlafeffizienz · 7-Nächte-Perioden'),
+              const _SectionTitle('Wochenrückblick'),
+              const SizedBox(height: 4),
+              Text(
+                'Eine übersichtliche Zusammenfassung deiner zuletzt erfassten '
+                'Nächte – ohne zusätzliche Schlafscores.',
+                style: TextStyle(color: palette.textMuted, height: 1.4),
+              ),
               const SizedBox(height: 12),
               _PeriodNavigator(
                 entries: chronological,
@@ -1591,18 +1554,16 @@ class _StatsTabState extends State<_StatsTab> {
                     Text(
                       '$averageEfficiency%',
                       style: TextStyle(
-                        color: _efficiencyColor(averageEfficiency, palette),
+                        color: palette.accent,
                         fontSize: 42,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
-                      'Durchschnitt dieser Periode · '
+                      'durchschnittliche Schlafeffizienz · '
                       '${_nightCountLabel(periodEntries.length)}',
                       style: TextStyle(color: palette.textMuted),
                     ),
-                    const SizedBox(height: 8),
-                    _QualityBadge(efficiency: averageEfficiency),
                   ],
                 ),
               ),
@@ -1611,34 +1572,19 @@ class _StatsTabState extends State<_StatsTab> {
                 children: [
                   Expanded(
                     child: _CompactMetric(
-                      label: 'Bettzeit',
-                      value: formatDuration(averageBed),
-                    ),
-                  ),
-                  Expanded(
-                    child: _CompactMetric(
-                      label: 'Schlafzeit',
+                      label: 'Ø protokollierte Schlafdauer',
                       value: formatDuration(averageSleep),
                     ),
                   ),
                   Expanded(
                     child: _CompactMetric(
-                      label: 'Einschlafen',
+                      label: 'Ø Einschlafzeit',
                       value: formatDuration(averageLatency),
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SectionTitle('Einschätzung'),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(
                 _sleepInsight(
                   averageEfficiency,
@@ -1648,190 +1594,45 @@ class _StatsTabState extends State<_StatsTab> {
                 ),
                 style: TextStyle(height: 1.5, color: palette.text),
               ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: widget.onExplain,
+                icon: const Icon(Icons.info_outline),
+                label: const Text('CBT-I kurz erklärt'),
+              ),
+              Text(
+                'Die angezeigte Periode umfasst bis zu sieben erfasste Nächte, '
+                'nicht zwingend eine Kalenderwoche.',
+                style: TextStyle(color: palette.textMuted, fontSize: 11),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SectionTitle('Verlauf Schlafeffizienz'),
-              const SizedBox(height: 4),
-              _PeriodNavigator(
-                entries: chronological,
-                offset: offset,
-                canGoOlder: offset < maxOffset,
-                canGoNewer: offset > 0,
-                onOlder: () => setState(() => _periodOffset++),
-                onNewer: () => setState(() => _periodOffset--),
-              ),
-              const SizedBox(height: 10),
-              if (chronological.length >= 2)
+        if (chronological.length > 1) ...[
+          const SizedBox(height: 10),
+          _Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _SectionTitle('Schlafeffizienz je Nacht'),
+                const SizedBox(height: 4),
+                Text(
+                  'Tippe auf einen Balken, um den Eintrag zu öffnen.',
+                  style: TextStyle(color: palette.textMuted, fontSize: 12),
+                ),
+                const SizedBox(height: 10),
                 _BarChart(
                   entries: chronological,
                   valueFor: (entry) => entry.calculation.efficiency,
                   maximum: 100,
-                  colorFor: (entry) =>
-                      _efficiencyColor(entry.calculation.efficiency, palette),
+                  colorFor: (_) => palette.accent,
                   valueLabel: (entry) => '${entry.calculation.efficiency}%',
                   onTap: widget.onOpenEntry,
-                )
-              else
-                Text(
-                  'Mindestens 2 Nächte in dieser Periode nötig für den Verlauf.',
-                  style: TextStyle(color: palette.textMuted, fontSize: 12),
                 ),
-              if (chronological.length >= 3)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    _trendLabel(chronological),
-                    style: TextStyle(color: palette.textMuted, fontSize: 12),
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SectionTitle('Verlauf Bettzeit'),
-              const SizedBox(height: 4),
-              _PeriodNavigator(
-                entries: chronological,
-                offset: offset,
-                canGoOlder: offset < maxOffset,
-                canGoNewer: offset > 0,
-                onOlder: () => setState(() => _periodOffset++),
-                onNewer: () => setState(() => _periodOffset--),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Ziel: ${formatBedTarget(widget.bedTarget)} · Rot = '
-                'mehr als 15 Min über dem damaligen Ziel',
-                style: TextStyle(color: palette.textMuted, fontSize: 11),
-              ),
-              const SizedBox(height: 12),
-              if (chronological.length >= 2)
-                _BarChart(
-                  entries: chronological,
-                  valueFor: (entry) => entry.calculation.timeInBed,
-                  maximum: chronological
-                      .map((entry) => entry.calculation.timeInBed)
-                      .fold<int>(widget.bedTarget, (a, b) => a > b ? a : b),
-                  colorFor: (entry) =>
-                      entry.bedTargetExceeded ? palette.danger : palette.bed,
-                  valueLabel: (entry) =>
-                      _shortDuration(entry.calculation.timeInBed),
-                  onTap: widget.onOpenEntry,
-                )
-              else
-                Text(
-                  'Mindestens 2 Nächte in dieser Periode nötig für den Verlauf.',
-                  style: TextStyle(color: palette.textMuted, fontSize: 12),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _SectionTitle(
-                'Effizienz-Verteilung · ${_nightCountLabel(entries.length)}',
-              ),
-              const SizedBox(height: 12),
-              _QualityRow(
-                label: '≥ 85 %',
-                count: good,
-                total: entries.length,
-                color: palette.success,
-              ),
-              _QualityRow(
-                label: '70–84 %',
-                count: medium,
-                total: entries.length,
-                color: palette.warning,
-              ),
-              _QualityRow(
-                label: '< 70 %',
-                count: low,
-                total: entries.length,
-                color: palette.danger,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'App-interne Gruppierung, keine medizinische Bewertung.',
-                style: TextStyle(color: palette.textMuted, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SectionTitle('Beste & schwächste Nacht'),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _HighlightCard(label: 'Beste', entry: best),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _HighlightCard(label: 'Schwächste', entry: worst),
-                  ),
-                ],
-              ),
-              if (entries.length >= 3)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    'Schwankungsbreite: $range Prozentpunkte',
-                    style: TextStyle(color: palette.textMuted, fontSize: 12),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        _Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SectionTitle('Gesamt-Durchschnitt · alle Nächte'),
-              const SizedBox(height: 10),
-              _AverageRow(
-                label: 'Ø Schlafeffizienz',
-                value: '$overallEfficiency%',
-                color: _efficiencyColor(overallEfficiency, palette),
-              ),
-              _AverageRow(
-                label: 'Ø Bettzeit',
-                value: formatDuration(overallBed),
-              ),
-              _AverageRow(
-                label: 'Ø Schlafzeit',
-                value: formatDuration(overallSleep),
-              ),
-              _AverageRow(
-                label: 'Ø Einschlafzeit',
-                value: formatDuration(overallLatency),
-              ),
-              _AverageRow(
-                label: 'Ø Wachphasen',
-                value: formatDuration(overallAwake),
-              ),
-              _AverageRow(label: 'Erfasste Nächte', value: '${entries.length}'),
-            ],
-          ),
-        ),
+        ],
       ],
     );
   }
@@ -1983,115 +1784,6 @@ class _BarChart extends StatelessWidget {
   }
 }
 
-class _QualityBadge extends StatelessWidget {
-  const _QualityBadge({required this.efficiency});
-
-  final int efficiency;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.sleepPalette;
-    final label = efficiency >= 85
-        ? 'Sehr gut'
-        : efficiency >= 70
-        ? 'Solide'
-        : 'Ausbaufähig';
-    final color = _efficiencyColor(efficiency, palette);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-}
-
-class _QualityRow extends StatelessWidget {
-  const _QualityRow({
-    required this.label,
-    required this.count,
-    required this.total,
-    required this.color,
-  });
-
-  final String label;
-  final int count;
-  final int total;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.sleepPalette;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 74,
-            child: Text(label, style: TextStyle(color: palette.textMuted)),
-          ),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: LinearProgressIndicator(
-                value: total == 0 ? 0 : count / total,
-                minHeight: 7,
-                color: color,
-                backgroundColor: palette.surfaceRaised,
-              ),
-            ),
-          ),
-          SizedBox(width: 28, child: Text('$count', textAlign: TextAlign.end)),
-        ],
-      ),
-    );
-  }
-}
-
-class _HighlightCard extends StatelessWidget {
-  const _HighlightCard({required this.label, required this.entry});
-
-  final String label;
-  final SleepEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.sleepPalette;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Text(label, style: TextStyle(color: palette.textMuted)),
-          const SizedBox(height: 4),
-          Text(
-            '${entry.calculation.efficiency}%',
-            style: TextStyle(
-              color: _efficiencyColor(entry.calculation.efficiency, palette),
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            _dateLabel(DateTime.parse(entry.date), short: true),
-            style: TextStyle(color: palette.textMuted, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CompactMetric extends StatelessWidget {
   const _CompactMetric({required this.label, required this.value});
 
@@ -2117,34 +1809,6 @@ class _CompactMetric extends StatelessWidget {
           style: TextStyle(color: palette.textMuted, fontSize: 11),
         ),
       ],
-    );
-  }
-}
-
-class _AverageRow extends StatelessWidget {
-  const _AverageRow({required this.label, required this.value, this.color});
-
-  final String label;
-  final String value;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.sleepPalette;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: TextStyle(color: palette.textMuted)),
-          ),
-          Text(
-            value,
-            style: TextStyle(fontWeight: FontWeight.w600, color: color),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -2338,48 +2002,17 @@ int _average(Iterable<int> values) {
   return (list.reduce((a, b) => a + b) / list.length).round();
 }
 
-String _shortDuration(int minutes) {
-  final hours = minutes ~/ 60;
-  final remaining = minutes % 60;
-  if (hours == 0) return '${remaining}m';
-  if (remaining == 0) return '${hours}h';
-  return '${hours}h$remaining';
-}
-
 String _sleepInsight(
   int efficiency,
   int latency,
   int sleepDuration,
   int nights,
 ) {
-  final summary = efficiency >= 85
-      ? 'Die erfasste Schlafeffizienz liegt bei $efficiency %.'
-      : 'Die erfasste Schlafeffizienz liegt bei $efficiency %; beobachte, '
-            'wie sich dein persönlicher Schlafverlauf entwickelt.';
-  final additional = latency > 30
-      ? ' Die durchschnittliche Einschlafzeit beträgt ${formatDuration(latency)}.'
-      : latency <= 15
-      ? ' Die durchschnittliche Einschlafzeit beträgt ${formatDuration(latency)}.'
-      : '';
-  final duration =
-      ' Durchschnittliche protokollierte Schlafdauer: '
-      '${formatDuration(sleepDuration)}; der individuelle Schlafbedarf ist verschieden.';
-  const context =
-      ' Die 85-%-Schwelle steuert nur die vereinfachte App-Funktion und ist '
-      'keine medizinische Bewertung.';
-  return 'Aus ${_nightCountLabel(nights)}: $summary$additional$duration$context';
-}
-
-String _trendLabel(List<SleepEntry> chronological) {
-  final split = chronological.length ~/ 2;
-  final earlier = _average(
-    chronological.take(split).map((entry) => entry.calculation.efficiency),
-  );
-  final later = _average(
-    chronological.skip(split).map((entry) => entry.calculation.efficiency),
-  );
-  final difference = later - earlier;
-  if (difference >= 4) return 'Tendenz in dieser Periode: steigend ↑';
-  if (difference <= -4) return 'Tendenz in dieser Periode: fallend ↓';
-  return 'Tendenz in dieser Periode: stabil →';
+  return 'Aus ${_nightCountLabel(nights)}: Die Schlafeffizienz von $efficiency % '
+      'setzt die geschätzte Schlafdauer ins Verhältnis zur Zeit im Bett. '
+      'Sie wird aus deinen Angaben berechnet und ist keine Diagnose oder '
+      'Bewertung deiner Schlafgesundheit. Durchschnittlich waren es '
+      '${formatDuration(sleepDuration)} protokollierter Schlaf und '
+      '${formatDuration(latency)} bis zum Einschlafen. Die 85-%-Marke ist '
+      'ausschließlich eine Regel für eine mögliche Änderung des Bettzeit-Ziels.';
 }
