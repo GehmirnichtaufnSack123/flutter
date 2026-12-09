@@ -63,6 +63,12 @@ class SleepPalette extends ThemeExtension<SleepPalette> {
     bed: Color(0xFF817092),
   );
 
+  // Helle Standardpalette mit Lavendel-Akzenten.
+  static const lavender = light;
+
+  // Dunkle Palette für den Abendmodus.
+  static const evening = dark;
+
   @override
   SleepPalette copyWith({
     Color? background,
@@ -123,8 +129,8 @@ extension SleepThemeContext on BuildContext {
 
 ThemeData buildSleepTheme(Brightness brightness) {
   final palette = brightness == Brightness.dark
-      ? SleepPalette.dark
-      : SleepPalette.light;
+      ? SleepPalette.evening
+      : SleepPalette.lavender;
   final scheme =
       ColorScheme.fromSeed(
         seedColor: palette.accent,

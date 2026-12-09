@@ -12,16 +12,72 @@ void main() {
     await initializeDateFormatting('de_DE');
   });
 
+  testWidgets(
+    'große Schrift auf kleinem Bildschirm: Tracker, Eintrag, Kurs, Einstellungen',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      SharedPreferences.setMockInitialValues({
+        'sleepEntries':
+            '[{"id":1,"date":"2026-01-01","bedTime":"23:00",'
+            '"sleepTime":"23:20","wakeTime":"07:00","awakePeriods":[10],'
+            '"comment":"","bedTargetAtEntry":360}]',
+      });
+      await tester.pumpWidget(const SleepTrackerApp());
+      await tester.pump(const Duration(seconds: 1));
+
+      Future<void> scrollThrough() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+          await tester.pump();
+        }
+      }
+
+      // Startseite einmal ganz durchscrollen.
+      await scrollThrough();
+
+      // Tracker: Statistik und Historie, dann das Formular für die neue Nacht.
+      await _openDestination(tester, 'Schlaftracker');
+      await tester.tap(find.text('Statistik'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await scrollThrough();
+      await tester.drag(find.byType(ListView).last, const Offset(0, 5000));
+      await tester.pump();
+      await tester.tap(find.text('Historie'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await scrollThrough();
+      await tester.drag(find.byType(ListView).last, const Offset(0, 5000));
+      await tester.pump();
+      await tester.tap(find.text('Eintragen'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Neue Nacht erfassen'), findsOneWidget);
+      await scrollThrough();
+
+      await _openDestination(tester, 'Schlafkurs');
+      await tester.pump(const Duration(milliseconds: 600));
+      await _openDestination(tester, 'Einstellungen');
+      await _scrollTo(tester, 'Schlafdaten löschen');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('wechselt zwischen Eintragen und Statistik', (tester) async {
     await tester.pumpWidget(const SleepTrackerApp());
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
     expect(find.text('SleepAI'), findsOneWidget);
     expect(
       find.textContaining('Finde Orientierung für erholsame Nächte'),
       findsOneWidget,
     );
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.pump();
+    expect(find.text('Wann ärztliche Abklärung sinnvoll ist'), findsOneWidget);
+    expect(find.textContaining('Telefonseelsorge'), findsOneWidget);
 
     await _openDestination(tester, 'Schlaftracker');
     expect(find.text('Neue Nacht erfassen'), findsOneWidget);
@@ -80,23 +136,23 @@ void main() {
     },
   );
 
-  testWidgets('Menü öffnet Schlafwissen, Tipps und Einstellungen', (
-    tester,
-  ) async {
+  testWidgets('Menü öffnet Schlafkurs und Einstellungen', (tester) async {
     await tester.pumpWidget(const SleepTrackerApp());
     await tester.pump(const Duration(seconds: 1));
 
-    await _openDestination(tester, 'Schlafwissen');
-    expect(find.text('Was ist CBT-I?'), findsOneWidget);
+    await _openDestination(tester, 'Schlafkurs');
+    expect(find.text('Dein Schlafkurs'), findsWidgets);
 
-    await _openDestination(tester, 'Praktische Tipps');
-    expect(find.text('Gestalte den Abend ruhiger'), findsOneWidget);
+    // „Praktische Tipps“ wurde durch den Schlafkurs ersetzt (M-G).
+    expect(find.text('Praktische Tipps'), findsNothing);
 
     await _openDestination(tester, 'Einstellungen');
-    expect(find.text('Nachtmodus'), findsOneWidget);
-    expect(find.text('Schlafbericht exportieren'), findsOneWidget);
-    expect(find.text('Schlafdaten löschen'), findsOneWidget);
+    expect(find.text('Abendmodus'), findsOneWidget);
+    expect(find.text('Elli liest vor'), findsOneWidget);
+    await _scrollTo(tester, 'Schlafbericht exportieren');
     expect(find.textContaining('keine Werbung'), findsOneWidget);
+    await _scrollTo(tester, 'Schlafdaten löschen');
+    expect(find.text('Schlafdaten löschen'), findsOneWidget);
   });
 
   testWidgets('Exportdialog zeigt Zeitraum und optionale Notizen', (
@@ -107,12 +163,13 @@ void main() {
           '[{"id":1,"date":"2026-01-01","bedTime":"23:00",'
           '"sleepTime":"23:20","wakeTime":"07:00","awakePeriods":[10],'
           '"comment":"Testnotiz","bedTargetAtEntry":360}]',
+      'course_progress': '{"schemaVersion":1,"notes":{"m11-first-steps":"Aufstehzeit halten"}}',
     });
     await tester.pumpWidget(const SleepTrackerApp());
     await tester.pump(const Duration(seconds: 1));
     await _openDestination(tester, 'Einstellungen');
 
-    await tester.ensureVisible(find.text('Schlafbericht exportieren'));
+    await _scrollTo(tester, 'Schlafbericht exportieren');
     await tester.pump();
     await tester.tap(find.text('Schlafbericht exportieren'));
     await tester.pump(const Duration(milliseconds: 600));
@@ -122,6 +179,10 @@ void main() {
     expect(find.text('Letzte 30 Nächte'), findsOneWidget);
     expect(find.text('Alle Nächte'), findsOneWidget);
     expect(find.text('Eigene Notizen einfügen'), findsOneWidget);
+    expect(
+      find.text('Persönlichen Plan aus dem Kurs einfügen'),
+      findsOneWidget,
+    );
     expect(find.textContaining('nichts automatisch versendet'), findsOneWidget);
 
     await tester.tap(find.text('Abbrechen'));
@@ -139,6 +200,7 @@ void main() {
           '"comment":"","bedTargetAtEntry":360}]',
       'sleepBedTargetState': '{"minutes":375,"lastIncreaseDate":"2026-01-01"}',
       'sleepKnowledgeCompletedModules': ['start'],
+      'sleepKnowledgePlanSteps': ['Die Uhr nachts außer Sicht stellen'],
       'sleepKnowledgeCertificateDate': '2026-01-01T10:00:00.000',
       'sleepKnowledgeLatestScore': 8,
     });
@@ -146,6 +208,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await _openDestination(tester, 'Einstellungen');
 
+    await _scrollTo(tester, 'Schlafdaten löschen');
     await tester.ensureVisible(find.text('Schlafdaten löschen'));
     await tester.pump();
     await tester.tap(find.text('Schlafdaten löschen').hitTestable());
@@ -158,45 +221,46 @@ void main() {
     expect(preferences.getString('sleepEntries'), isNull);
     expect(preferences.getString('sleepBedTargetState'), isNull);
     expect(preferences.getStringList('sleepKnowledgeCompletedModules'), isNull);
+    expect(preferences.getStringList('sleepKnowledgePlanSteps'), isNull);
     expect(preferences.getString('sleepKnowledgeCertificateDate'), isNull);
     expect(preferences.getInt('sleepKnowledgeLatestScore'), isNull);
     expect(preferences.getString('sleepThemeMode'), 'dark');
 
     await _openDestination(tester, 'Schlaftracker');
     expect(find.text('Neue Nacht erfassen'), findsOneWidget);
-    await _openDestination(tester, 'Schlafwissen');
-    expect(find.text('0 von 11 Modulen abgeschlossen'), findsOneWidget);
+    await _openDestination(tester, 'Schlafkurs');
+    expect(find.text('0 von 15 Schritten abgeschlossen'), findsOneWidget);
   });
 
-  testWidgets('Nachtmodus wird umgeschaltet und gespeichert', (tester) async {
+  testWidgets('Abendmodus wird umgeschaltet und gespeichert', (tester) async {
     await tester.pumpWidget(const SleepTrackerApp());
     await tester.pump(const Duration(seconds: 1));
     await _openDestination(tester, 'Einstellungen');
 
     expect(
-      Theme.of(tester.element(find.text('Nachtmodus'))).brightness,
+      Theme.of(tester.element(find.text('Abendmodus'))).brightness,
       Brightness.light,
     );
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Switch).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(
-      Theme.of(tester.element(find.text('Nachtmodus'))).brightness,
+      Theme.of(tester.element(find.text('Abendmodus'))).brightness,
       Brightness.dark,
     );
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getString('sleepThemeMode'), 'dark');
   });
 
-  testWidgets('stellt den gespeicherten Nachtmodus wieder her', (tester) async {
+  testWidgets('stellt den gespeicherten Abendmodus wieder her', (tester) async {
     SharedPreferences.setMockInitialValues({'sleepThemeMode': 'dark'});
     await tester.pumpWidget(const SleepTrackerApp());
     await tester.pump(const Duration(seconds: 1));
     await _openDestination(tester, 'Einstellungen');
 
     expect(
-      Theme.of(tester.element(find.text('Nachtmodus'))).brightness,
+      Theme.of(tester.element(find.text('Abendmodus'))).brightness,
       Brightness.dark,
     );
   });
@@ -210,130 +274,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('CBT-I & Schlafrestriktion'), findsOneWidget);
-    expect(find.text('Dein Schlafzeitfenster'), findsOneWidget);
+    expect(find.text('Dein Bettzeit-Ziel'), findsOneWidget);
     expect(find.text('Verstanden'), findsOneWidget);
-  });
-
-  testWidgets('Schlafwissen schaltet ein Modul erst nach einer Antwort frei', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const SleepTrackerApp());
-    await tester.pump(const Duration(seconds: 1));
-    await _openDestination(tester, 'Schlafwissen');
-
-    final firstLesson = find.text('1. Willkommen bei SleepAI');
-    await tester.ensureVisible(firstLesson);
-    await tester.pump();
-    final lessonTile = find.ancestor(
-      of: firstLesson,
-      matching: find.byType(ListTile),
-    );
-    expect(tester.widget<ListTile>(lessonTile).onTap, isNotNull);
-    await tester.tap(lessonTile);
-    await tester.pump(const Duration(seconds: 1));
-
-    expect(find.text('Lernmodul · Einführung'), findsOneWidget);
-    expect(find.text('Lernmodul abschließen'), findsNothing);
-    final incorrectAnswer = find.text(
-      'Alle Inhalte heute Nacht durcharbeiten.',
-    );
-    await tester.ensureVisible(incorrectAnswer);
-    await tester.pump();
-    await tester.tap(incorrectAnswer);
-    await tester.pump();
-    expect(
-      find.textContaining('Ein ruhiger, schrittweiser Einstieg'),
-      findsOneWidget,
-    );
-    final finishLesson = find.text('Lernmodul abschließen');
-    await tester.ensureVisible(finishLesson);
-    await tester.pump();
-    expect(finishLesson, findsOneWidget);
-
-    await tester.tap(finishLesson);
-    await tester.pump(const Duration(milliseconds: 500));
-
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getStringList('sleepKnowledgeCompletedModules'), [
-      'start',
-    ]);
-    expect(find.text('1 von 11 Modulen abgeschlossen'), findsOneWidget);
-    final secondLesson = find.text('2. Schlaf verstehen');
-    await tester.ensureVisible(secondLesson);
-    await tester.pump();
-    final secondLessonTile = find.ancestor(
-      of: secondLesson,
-      matching: find.byType(ListTile),
-    );
-    expect(tester.widget<ListTile>(secondLessonTile).onTap, isNotNull);
-  });
-
-  testWidgets('Abschlusstest zeigt nach Erfolg ein Lernzertifikat', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({
-      'sleepKnowledgeCompletedModules': [
-        'start',
-        'sleep-basics',
-        'insomnia-cycle',
-        'thoughts',
-        'everyday-decisions',
-        'journal',
-        'sleep-behavior',
-        'sleep-environment',
-        'relaxation',
-        'sleep-window',
-        'practice',
-      ],
-    });
-    await tester.pumpWidget(const SleepTrackerApp());
-    await tester.pump(const Duration(seconds: 1));
-    await _openDestination(tester, 'Schlafwissen');
-    expect(find.text('11 von 11 Modulen abgeschlossen'), findsOneWidget);
-    final startQuiz = find.text('Abschlusstest starten');
-    await tester.ensureVisible(startQuiz);
-    await tester.pump();
-    await tester.tap(startQuiz);
-    await tester.pump(const Duration(milliseconds: 500));
-
-    const correctAnswers = [
-      'Eigene Schätzungen und mögliche Muster über mehrere Nächte.',
-      'Etwas Ruhiges außerhalb des Betts tun und bei Schläfrigkeit zurückkehren.',
-      'Gedanken, Anspannung, Tagesfolgen und Gewohnheiten können sich beeinflussen.',
-      'Er ist kein vollständiges Bild; Schlaf kann von Nacht zu Nacht schwanken.',
-      'Sie können von Mensch zu Mensch unterschiedlich sein.',
-      'Als technische Bedingung für eine mögliche Erhöhung, nicht als Diagnose.',
-      'Sanft und innerhalb der eigenen Grenzen; bei Beschwerden pausieren.',
-      'Eine qualifizierte medizinische Fachperson ansprechen.',
-    ];
-    for (var index = 0; index < correctAnswers.length; index++) {
-      final answer = find.text(correctAnswers[index]);
-      await tester.ensureVisible(answer);
-      await tester.pump();
-      await tester.tap(answer);
-      await tester.pump();
-      final nextQuestion = find.text(
-        index == correctAnswers.length - 1
-            ? 'Auswertung ansehen'
-            : 'Nächste Frage',
-      );
-      await tester.ensureVisible(nextQuestion);
-      await tester.pump();
-      await tester.tap(nextQuestion);
-      await tester.pump();
-    }
-
-    expect(find.text('Geschafft!'), findsOneWidget);
-    expect(find.text('SleepAI · Lernzertifikat'), findsOneWidget);
-    final backToKnowledge = find.text('Zurück zu Schlafwissen');
-    await tester.ensureVisible(backToKnowledge);
-    await tester.pump();
-    await tester.tap(backToKnowledge);
-    await tester.pump(const Duration(milliseconds: 500));
-
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getString('sleepKnowledgeCertificateDate'), isNotNull);
-    expect(preferences.getInt('sleepKnowledgeLatestScore'), 8);
   });
 
   testWidgets('Uhrzeit öffnet getrennte Stunden- und Minutenfelder', (
@@ -343,6 +285,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     await _openDestination(tester, 'Schlaftracker');
+    await tester.ensureVisible(find.text('23:00'));
+    await tester.pump();
     await tester.tap(find.text('23:00'));
     await tester.pump(const Duration(milliseconds: 500));
 
@@ -366,4 +310,19 @@ Future<void> _openDestination(WidgetTester tester, String label) async {
   await tester.tap(find.text(label).last.hitTestable());
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
+}
+
+// Einstellungen sind eine lange, träge gebaute Liste: erst hinscrollen.
+Future<void> _scrollTo(WidgetTester tester, String label) async {
+  await tester.scrollUntilVisible(
+    find.text(label),
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byType(ListView).last,
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pump();
 }

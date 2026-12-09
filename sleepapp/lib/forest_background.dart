@@ -17,7 +17,17 @@ class _AnimatedForestBackgroundState extends State<AnimatedForestBackground>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 42),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -29,6 +39,12 @@ class _AnimatedForestBackgroundState extends State<AnimatedForestBackground>
   Widget build(BuildContext context) {
     final palette = context.sleepPalette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return CustomPaint(
+        painter: _ForestPainter(0, palette, isDark),
+        size: Size.infinite,
+      );
+    }
 
     return AnimatedBuilder(
       animation: _controller,

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_shell.dart';
 import 'app_theme.dart';
+import 'knowledge/course/course_controller.dart';
+import 'knowledge/sleep_window/sleep_window_actions.dart';
 import 'sleep_entry.dart';
 import 'sleep_store.dart';
 
@@ -46,6 +48,10 @@ class _SleepTrackerAppState extends State<SleepTrackerApp> {
         _messengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text('Einstellungen konnten nicht geladen werden: $error'),
+            action: SnackBarAction(
+              label: 'Erneut versuchen',
+              onPressed: _restoreThemeMode,
+            ),
           ),
         );
       });
@@ -76,7 +82,7 @@ class _SleepTrackerAppState extends State<SleepTrackerApp> {
       darkTheme: buildSleepTheme(Brightness.dark),
       themeMode: _themeMode,
       home: AppShell(
-        trackerPage: const SleepTrackerPage(),
+        trackerPage: (course) => SleepTrackerPage(course: course),
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
       ),
@@ -85,7 +91,10 @@ class _SleepTrackerAppState extends State<SleepTrackerApp> {
 }
 
 class SleepTrackerPage extends StatefulWidget {
-  const SleepTrackerPage({super.key});
+  const SleepTrackerPage({super.key, this.course});
+
+  /// Quelle für das Bettzeit-Ziel. Ohne Kurs (etwa in Tests) gibt es keins.
+  final CourseController? course;
 
   @override
   State<SleepTrackerPage> createState() => _SleepTrackerPageState();
@@ -94,10 +103,10 @@ class SleepTrackerPage extends StatefulWidget {
 class _SleepTrackerPageState extends State<SleepTrackerPage> {
   final SleepStore _store = SleepStore();
   List<SleepEntry> _entries = [];
-  int _bedTarget = minimumBedTargetMinutes;
-  String? _lastBedTargetIncreaseDate;
   int _selectedTab = 0;
-  bool _updatingTarget = false;
+  // Eintrag, der im Formular bearbeitet werden soll. Die Zahl ändert sich bei
+  // jeder Anfrage, damit auch derselbe Eintrag erneut geladen werden kann.
+  ({SleepEntry entry, int request})? _editRequest;
   bool _loading = true;
   String? _loadError;
 
@@ -105,7 +114,15 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
   void initState() {
     super.initState();
     _loadData();
+    // Nach dem ersten Frame laden, damit der Kurs nicht während des Aufbaus
+    // benachrichtigt.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.course?.ensureLoaded();
+    });
   }
+
+  /// Das Ziel gilt nur bei laufendem Schlaffenster.
+  int? get _bedTarget => widget.course?.sleepWindow.activeTarget;
 
   Future<void> _loadData() async {
     setState(() {
@@ -117,8 +134,6 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
       if (!mounted) return;
       setState(() {
         _entries = stored.entries;
-        _bedTarget = stored.bedTargetMinutes;
-        _lastBedTargetIncreaseDate = stored.bedTargetLastIncreaseDate;
         _loading = false;
       });
     } on Object catch (error) {
@@ -144,6 +159,13 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
     setState(() => _entries = updated);
   }
 
+  void _editEntry(SleepEntry entry) {
+    setState(() {
+      _editRequest = (entry: entry, request: (_editRequest?.request ?? 0) + 1);
+      _selectedTab = 0;
+    });
+  }
+
   Future<void> _deleteEntry(SleepEntry entry) async {
     final updated = _entries.where((saved) => saved.id != entry.id).toList();
     await _store.saveEntries(updated);
@@ -162,66 +184,22 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
     _showMessage('Kommentar gespeichert');
   }
 
-  Future<void> _changeBedTarget(int amount) async {
-    if (_updatingTarget) return;
-    final newTarget = _bedTarget + amount;
-    if (newTarget < minimumBedTargetMinutes) return;
-    if (amount > 0 &&
-        !canIncreaseBedTarget(
-          _entries,
-          afterDate: _lastBedTargetIncreaseDate,
-        )) {
-      final eligibleNights = _lastBedTargetIncreaseDate == null
-          ? _entries.length
-          : _entries
-                .where(
-                  (entry) =>
-                      entry.date.compareTo(_lastBedTargetIncreaseDate!) > 0,
-                )
-                .length;
-      final missingNights = 7 - eligibleNights;
-      final periodDescription = _lastBedTargetIncreaseDate == null
-          ? 'der letzten 7 Nächte'
-          : 'der 7 neuen Nächte nach der letzten Erhöhung';
-      final message = missingNights > 0
-          ? 'Vor der nächsten Erhöhung müssen 7 neue Nächte erfasst werden '
-                '(noch $missingNights).'
-          : 'Der Durchschnitt $periodDescription muss über 85 % liegen.';
-      _showMessage(message);
-      return;
-    }
-    setState(() => _updatingTarget = true);
-    try {
-      final increaseDate = amount > 0
-          ? _entries.first.date
-          : _lastBedTargetIncreaseDate;
-      await _store.saveBedTarget(newTarget, lastIncreaseDate: increaseDate);
-      if (!mounted) return;
-      setState(() {
-        _bedTarget = newTarget;
-        _lastBedTargetIncreaseDate = increaseDate;
-      });
-      _showMessage('Ziel-Bettzeit: ${formatBedTarget(newTarget)}');
-    } on Object catch (error) {
-      _showError('Ziel konnte nicht gespeichert werden: $error');
-    } finally {
-      if (mounted) setState(() => _updatingTarget = false);
-    }
-  }
-
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _showError(String message) {
+  void _showError(String message, {VoidCallback? onRetry}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
           backgroundColor: context.sleepPalette.danger,
+          action: onRetry == null
+              ? null
+              : SnackBarAction(label: 'Erneut versuchen', onPressed: onRetry),
         ),
       );
   }
@@ -239,8 +217,17 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
     );
   }
 
+  // Ändert sich das Schlaffenster im Kurs, zeigen Panel und Formular das
+  // neue Ziel.
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.course ?? Listenable.merge(const <Listenable>[]),
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -253,54 +240,62 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
                   ? const Center(child: CircularProgressIndicator())
                   : _loadError != null
                   ? _LoadErrorView(message: _loadError!, onRetry: _loadData)
-                  : Column(
-                      children: [
-                        const SizedBox(height: 10),
-                        _BedTargetPanel(
-                          target: _bedTarget,
-                          entries: _entries,
-                          lastIncreaseDate: _lastBedTargetIncreaseDate,
-                          updating: _updatingTarget,
-                          onExplain: _showSleepEducation,
-                          onDecrease: () =>
-                              _changeBedTarget(-bedTargetStepMinutes),
-                          onIncrease: () =>
-                              _changeBedTarget(bedTargetStepMinutes),
-                        ),
-                        const SizedBox(height: 16),
-                        _TabSelector(
-                          selectedIndex: _selectedTab,
-                          onSelected: (index) {
-                            setState(() => _selectedTab = index);
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                        Expanded(
-                          child: IndexedStack(
-                            index: _selectedTab,
-                            children: [
-                              _SleepEntryForm(
-                                entries: _entries,
-                                bedTarget: _bedTarget,
-                                onSave: _saveEntry,
-                                onError: _showError,
-                              ),
-                              _HistoryTab(
-                                entries: _entries,
-                                onDelete: _deleteEntry,
-                                onSaveComment: _saveComment,
-                                onError: _showError,
-                              ),
-                              _StatsTab(
-                                entries: _entries,
-                                onOpenEntry: (entry) =>
-                                    _showEntryDetails(entry),
+                  : LayoutBuilder(
+                      builder: (context, constraints) => Column(
+                        children: [
+                          const SizedBox(height: 10),
+                          // Bei großer Schrift oder kleinem Bildschirm würde
+                          // das Ziel-Panel sonst die Tabs verdrängen: es
+                          // bekommt höchstens 40 % der Höhe und scrollt dann
+                          // selbst.
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: constraints.maxHeight * 0.4,
+                            ),
+                            child: SingleChildScrollView(
+                              child: _BedTargetPanel(
+                                course: widget.course,
                                 onExplain: _showSleepEducation,
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 16),
+                          _TabSelector(
+                            selectedIndex: _selectedTab,
+                            onSelected: (index) {
+                              setState(() => _selectedTab = index);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          Expanded(
+                            child: IndexedStack(
+                              index: _selectedTab,
+                              children: [
+                                _SleepEntryForm(
+                                  entries: _entries,
+                                  bedTarget: _bedTarget,
+                                  editRequest: _editRequest,
+                                  onSave: _saveEntry,
+                                  onError: _showError,
+                                ),
+                                _HistoryTab(
+                                  entries: _entries,
+                                  onEdit: _editEntry,
+                                  onDelete: _deleteEntry,
+                                  onSaveComment: _saveComment,
+                                  onError: _showError,
+                                ),
+                                _StatsTab(
+                                  entries: _entries,
+                                  onOpenEntry: (entry) =>
+                                      _showEntryDetails(entry),
+                                  onExplain: _showSleepEducation,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
             ),
           ),
@@ -312,11 +307,8 @@ class _SleepTrackerPageState extends State<SleepTrackerPage> {
   Future<void> _showEntryDetails(SleepEntry entry) {
     return showDialog<void>(
       context: context,
-      builder: (context) => _EntryDetailsDialog(
-        entry: entry,
-        onSaveComment: _saveComment,
-        onError: _showError,
-      ),
+      builder: (context) =>
+          _EntryDetailsDialog(entry: entry, onSaveComment: _saveComment),
     );
   }
 }
@@ -356,23 +348,34 @@ class _SleepEducationSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Die kognitive Verhaltenstherapie bei Insomnie (CBT-I) ist eine '
-            'empfohlene Behandlung bei anhaltenden Schlafproblemen. '
-            'Schlafrestriktion ist nur ein möglicher Baustein: Sie strukturiert '
-            'die Zeit im Bett anhand des Schlafprotokolls. SleepAI erklärt '
-            'Grundlagen und erfasst Schlafdaten, ersetzt aber keine Therapie.',
+            'Die kognitive Verhaltenstherapie bei Insomnie (CBT-I) ist ein '
+            'wissenschaftlich gut untersuchtes Verfahren für anhaltende '
+            'Schlafprobleme. Sie verbindet Schlafwissen mit einem '
+            'hilfreichen Umgang mit belastenden Gedanken und mit Gewohnheiten '
+            'rund ums Bett. Die Schlafrestriktion ist einer ihrer Bausteine: '
+            'Die Zeit im Bett wird anhand eines Schlafprotokolls an den '
+            'tatsächlichen Schlaf angepasst. SleepAI stellt einzelne Ideen '
+            'daraus vor und hilft dir, deinen Schlaf zu beobachten.',
             style: TextStyle(color: palette.textMuted, height: 1.55),
           ),
           const SizedBox(height: 20),
           const _EducationTip(
             icon: Icons.schedule_rounded,
-            title: 'Dein Schlafzeitfenster',
+            title: 'Dein Bettzeit-Ziel',
             body:
-                'SleepAI zeigt ein persönliches Bettzeit-Ziel. Eine Erhöhung '
-                'ist hier nur in 15-Minuten-Schritten möglich – frühestens '
-                'nach sieben neu erfassten Nächten mit durchschnittlich mehr '
-                'als 85 % Schlafeffizienz. Das ist eine vereinfachte App-Regel, '
-                'keine individuelle Behandlungsempfehlung.',
+                'Dein Bettzeit-Ziel legt fest, wie viel Zeit du im Bett '
+                'verbringst. Du legst es im Kurs gemeinsam mit Elli fest, '
+                'sobald du eine Woche Schlafprotokoll hast. Der Vorschlag '
+                'entspricht deiner durchschnittlichen Schlafdauer, mindestens '
+                'aber fünf Stunden. Die Schlafeffizienz zeigt, welchen Anteil '
+                'deiner Zeit im Bett du tatsächlich geschlafen hast. Im '
+                'wöchentlichen Check-in schlägt Elli vor: Liegt der Schnitt '
+                'bei mindestens 90 %, kannst du das Ziel um 15 Minuten '
+                'verlängern. Deutlich unter 85 % gibt es nur einen Hinweis. '
+                'Die App ändert das Ziel nie von allein, du entscheidest. '
+                'Die Werte 90 % und 85 % sind Richtwerte aus Studien. Die '
+                'Methode beruht auf der Schlafrestriktion, einem Baustein der '
+                'CBT-I (KVT-I).',
           ),
           const SizedBox(height: 14),
           const _EducationTip(
@@ -381,10 +384,11 @@ class _SleepEducationSheet extends StatelessWidget {
             body:
                 'Ein möglichst regelmäßiger Aufstehzeitpunkt kann deinem '
                 'Tagesrhythmus Halt geben. Geh ins Bett, wenn du schläfrig '
-                'bist. Wenn du länger wach und zunehmend angespannt bist, '
-                'steh kurz auf und mach bei gedämpftem Licht etwas Ruhiges; '
-                'geh zurück, wenn du wieder schläfrig wirst. Vermeide nach '
-                'Möglichkeit, nachts ständig auf die Uhr zu sehen.',
+                'bist. Wenn du länger wach und zunehmend angespannt bist '
+                'und sicher aufstehen kannst, mach bei gedämpftem Licht '
+                'eine ruhige Pause außerhalb des Betts. Geh zurück, wenn '
+                'du wieder schläfrig wirst. Häufiges Nachsehen auf die Uhr '
+                'kann zusätzlichen Druck erzeugen.',
           ),
           const SizedBox(height: 16),
           Container(
@@ -403,13 +407,14 @@ class _SleepEducationSheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Ein verkürztes Schlaffenster kann vorübergehend müder '
-                    'machen. Hol dir vor Änderungen fachlichen Rat, wenn du '
-                    'starke Tagesschläfrigkeit, eine relevante Erkrankung '
-                    '(z. B. bipolare Störung oder Anfallsleiden) hast oder '
-                    'beruflich bzw. beim Fahren besonders wach sein musst. '
-                    'Bei anhaltenden Beschwerden wende dich an medizinisches '
-                    'Fachpersonal.',
+                    'Ein kürzeres Bettzeit-Ziel kann am Anfang müder machen. '
+                    'Sprich vorher mit deiner Ärztin oder deinem Arzt, wenn du '
+                    'starke Tagesschläfrigkeit spürst oder an eine Schlafapnoe '
+                    'denkst. Bei bipolarer Störung mit Manie oder Hypomanie und '
+                    'bei schlecht eingestellter Epilepsie kläre vorher mit '
+                    'deiner Ärztin oder deinem Arzt, ob eine Verkürzung der '
+                    'Bettzeit passt. SleepAI setzt das Bettzeit-Ziel nie unter '
+                    'fünf Stunden. Wenn du sehr müde bist, fahre nicht Auto.',
                     style: TextStyle(
                       color: palette.text,
                       height: 1.5,
@@ -498,7 +503,10 @@ class _LoadErrorView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Erneut laden')),
+            FilledButton(
+              onPressed: onRetry,
+              child: const Text('Erneut versuchen'),
+            ),
           ],
         ),
       ),
@@ -506,64 +514,26 @@ class _LoadErrorView extends StatelessWidget {
   }
 }
 
+/// Zeigt das Bettzeit-Ziel nur an. Festgelegt wird es im Kurs (Modul 5),
+/// angepasst nur im Wochen-Check-in; die App ändert es nie von selbst. Hier
+/// lässt sich das Schlaffenster pausieren und fortsetzen.
 class _BedTargetPanel extends StatelessWidget {
-  const _BedTargetPanel({
-    required this.target,
-    required this.entries,
-    required this.lastIncreaseDate,
-    required this.updating,
-    required this.onExplain,
-    required this.onDecrease,
-    required this.onIncrease,
-  });
+  const _BedTargetPanel({required this.course, required this.onExplain});
 
-  final int target;
-  final List<SleepEntry> entries;
-  final String? lastIncreaseDate;
-  final bool updating;
+  final CourseController? course;
   final VoidCallback onExplain;
-  final VoidCallback onDecrease;
-  final VoidCallback onIncrease;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.sleepPalette;
-
-    final eligibleEntries = entries
-        .where(
-          (entry) =>
-              lastIncreaseDate == null ||
-              entry.date.compareTo(lastIncreaseDate!) > 0,
-        )
-        .toList();
-    final recent = eligibleEntries.take(7).toList();
-    final average = recent.isEmpty
-        ? null
-        : recent.fold<int>(
-                0,
-                (sum, entry) => sum + entry.calculation.efficiency,
-              ) /
-              recent.length;
-    final averageLabel = average == null
-        ? '–'
-        : NumberFormat('0.#', 'de_DE').format(average);
-    final canIncrease = canIncreaseBedTarget(
-      entries,
-      afterDate: lastIncreaseDate,
-    );
-    final periodDescription = lastIncreaseDate == null
-        ? 'der letzten 7 Nächte'
-        : 'der 7 neuen Nächte nach der letzten Erhöhung';
-    final missingNights = 7 - eligibleEntries.length;
-    final hint = missingNights > 0
-        ? lastIncreaseDate == null
-              ? 'Noch $missingNights ${missingNights == 1 ? 'Nacht' : 'Nächte'} '
-                    'bis zur ersten Erhöhung.'
-              : 'Noch $missingNights neue ${missingNights == 1 ? 'Nacht' : 'Nächte'} '
-                    'bis zur nächsten Erhöhung.'
-        : canIncrease
-        ? 'Ø $periodDescription: $averageLabel % · Erhöhung um 15 Min möglich.'
-        : 'Ø $periodDescription: $averageLabel % · Erhöhung erst über 85 %.';
+    final controller = course;
+    final window = controller?.sleepWindow;
+    final description = window == null ? null : describeSleepWindow(window);
+    final headline = description?.headline ?? 'noch kein Ziel';
+    final hasTarget = window?.activeTarget != null;
+    final detail =
+        description?.detail ??
+        'Dein Ziel planst du im Kurs, sobald du eine Woche Schlafprotokoll hast.';
 
     return _Panel(
       color: palette.surfaceRaised.withValues(alpha: 0.95),
@@ -576,99 +546,64 @@ class _BedTargetPanel extends StatelessWidget {
             children: [
               Icon(Icons.bedtime_outlined, color: palette.accent, size: 16),
               const SizedBox(width: 7),
-              Text(
-                'ZIEL-BETTZEIT',
-                style: TextStyle(
-                  color: palette.accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _TargetButton(
-                label: '−',
-                onPressed: updating || target <= minimumBedTargetMinutes
-                    ? null
-                    : onDecrease,
-              ),
-              SizedBox(
-                width: 150,
+              Flexible(
                 child: Text(
-                  formatBedTarget(target),
-                  textAlign: TextAlign.center,
+                  'BETTZEIT-ZIEL',
                   style: TextStyle(
-                    color: palette.text,
-                    fontSize: 23,
+                    color: palette.accent,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
                   ),
                 ),
-              ),
-              _TargetButton(
-                label: '+',
-                onPressed: !updating && canIncrease ? onIncrease : null,
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            hint,
+            headline,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: canIncrease ? palette.success : palette.textMuted,
+              color: palette.text,
+              fontSize: hasTarget ? 23 : 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            detail,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: palette.textMuted,
               fontSize: 12,
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            'Änderung in 15-Minuten-Schritten',
-            style: TextStyle(color: palette.textMuted, fontSize: 11),
-          ),
-          TextButton.icon(
-            onPressed: onExplain,
-            icon: const Icon(Icons.info_outline, size: 16),
-            label: const Text('CBT-I & Schlafrestriktion verstehen'),
-            style: TextButton.styleFrom(
-              foregroundColor: palette.accent,
-              visualDensity: VisualDensity.compact,
+          if (hasTarget) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Anpassungen besprichst du mit Elli im Wochen-Check-in.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: palette.textMuted, fontSize: 12),
             ),
+          ],
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              if (controller != null)
+                SleepWindowActions(controller: controller),
+              TextButton.icon(
+                onPressed: onExplain,
+                icon: const Icon(Icons.info_outline, size: 16),
+                label: const Text('CBT-I & Schlafrestriktion verstehen'),
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.accent,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TargetButton extends StatelessWidget {
-  const _TargetButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.sleepPalette;
-
-    return SizedBox(
-      width: 42,
-      height: 42,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: palette.text,
-          padding: EdgeInsets.zero,
-          side: BorderSide(color: palette.bed.withValues(alpha: 0.35)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: Text(label, style: const TextStyle(fontSize: 22)),
       ),
     );
   }
@@ -728,52 +663,135 @@ class _TabSelector extends StatelessWidget {
   }
 }
 
+typedef _ErrorReporter = void Function(String message, {VoidCallback? onRetry});
+
 class _SleepEntryForm extends StatefulWidget {
   const _SleepEntryForm({
     required this.entries,
     required this.bedTarget,
+    required this.editRequest,
     required this.onSave,
     required this.onError,
   });
 
   final List<SleepEntry> entries;
-  final int bedTarget;
+  final int? bedTarget;
+  final ({SleepEntry entry, int request})? editRequest;
   final Future<void> Function(SleepEntry) onSave;
-  final ValueChanged<String> onError;
+  final _ErrorReporter onError;
 
   @override
   State<_SleepEntryForm> createState() => _SleepEntryFormState();
 }
 
+/// Erfasst eine Nacht mit den Kernfragen des Consensus Sleep Diary
+/// (Carney et al. 2012). Ziel ist ein Eintrag in unter einer Minute:
+/// Vorbelegung mit dem letzten Eintrag, Schätzwerte über Plus/Minus und
+/// Schnellwahl, optionale Angaben eingeklappt.
 class _SleepEntryFormState extends State<_SleepEntryForm> {
-  final _formKey = GlobalKey<FormState>();
   final _commentController = TextEditingController();
-  final List<TextEditingController> _awakeControllers = [];
-  DateTime _date = DateTime.now().subtract(const Duration(days: 1));
+  late DateTime _date;
   TimeOfDay _bedTime = const TimeOfDay(hour: 23, minute: 0);
-  TimeOfDay _sleepTime = const TimeOfDay(hour: 23, minute: 30);
-  TimeOfDay _wakeTime = const TimeOfDay(hour: 7, minute: 0);
+  TimeOfDay _lightsOut = const TimeOfDay(hour: 23, minute: 15);
+  TimeOfDay _finalWake = const TimeOfDay(hour: 6, minute: 45);
+  TimeOfDay _outOfBed = const TimeOfDay(hour: 7, minute: 0);
+  int _latency = 15;
+  int _awakenings = 0;
+  int _waso = 0;
+  int? _quality;
+  int? _restedness;
+  int _napMinutes = 0;
+  bool _caffeine = false;
+  bool _alcohol = false;
+  bool _optionalOpen = false;
+
+  /// Vorhandener Eintrag, der gerade bearbeitet wird.
+  SleepEntry? _existing;
   SleepEntry? _preview;
+  List<String> _problems = const [];
   bool _saving = false;
+
+  DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _selectNight(_today.subtract(const Duration(days: 1)));
+    final request = widget.editRequest;
+    if (request != null) _load(request.entry);
+  }
+
+  @override
+  void didUpdateWidget(_SleepEntryForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final request = widget.editRequest;
+    if (request != null && request.request != oldWidget.editRequest?.request) {
+      setState(() => _load(request.entry));
+    }
+  }
 
   @override
   void dispose() {
     _commentController.dispose();
-    for (final controller in _awakeControllers) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
-  Future<void> _chooseDate() async {
-    final chosen = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-      helpText: 'Nacht auswählen',
-    );
-    if (chosen != null) setState(() => _date = chosen);
+  SleepEntry? _entryFor(DateTime date) {
+    final key = DateFormat('yyyy-MM-dd').format(date);
+    return widget.entries.where((entry) => entry.date == key).firstOrNull;
+  }
+
+  void _selectNight(DateTime date) {
+    _problems = const [];
+    final existing = _entryFor(date);
+    if (existing != null) {
+      _load(existing);
+      return;
+    }
+    _date = date;
+    _existing = null;
+    // Vorbelegung mit dem jüngsten Eintrag; Bewertungen und optionale
+    // Angaben beginnen leer, weil sie sich von Nacht zu Nacht ändern.
+    final latest = widget.entries.firstOrNull;
+    if (latest != null) {
+      _bedTime = _parseTime(latest.bedTime);
+      _lightsOut = _parseTime(latest.lightsOutTime);
+      _finalWake = _parseTime(latest.finalWakeTime);
+      _outOfBed = _parseTime(latest.outOfBedTime);
+      _latency = latest.sleepLatencyMinutes;
+      _awakenings = latest.awakeningCount;
+      _waso = latest.wakeAfterSleepOnsetMinutes;
+    }
+    _quality = null;
+    _restedness = null;
+    _napMinutes = 0;
+    _caffeine = false;
+    _alcohol = false;
+    _commentController.text = '';
+  }
+
+  void _load(SleepEntry entry) {
+    _problems = const [];
+    _existing = entry;
+    _date = DateTime.parse(entry.date);
+    _bedTime = _parseTime(entry.bedTime);
+    _lightsOut = _parseTime(entry.lightsOutTime);
+    _finalWake = _parseTime(entry.finalWakeTime);
+    _outOfBed = _parseTime(entry.outOfBedTime);
+    _latency = entry.sleepLatencyMinutes;
+    _awakenings = entry.awakeningCount;
+    _waso = entry.wakeAfterSleepOnsetMinutes;
+    _quality = entry.quality;
+    _restedness = entry.restedness;
+    _napMinutes = entry.napMinutes ?? 0;
+    _caffeine = entry.caffeineAfter14 ?? false;
+    _alcohol = entry.alcoholEvening ?? false;
+    _commentController.text = entry.comment;
+    _optionalOpen =
+        _napMinutes > 0 || _caffeine || _alcohol || entry.comment.isNotEmpty;
   }
 
   Future<TimeOfDay?> _chooseTime(TimeOfDay initial) {
@@ -789,197 +807,331 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
     );
   }
 
-  String _timeLabel(TimeOfDay time) =>
-      '${time.hour.toString().padLeft(2, '0')}:'
-      '${time.minute.toString().padLeft(2, '0')}';
+  Future<void> _pickTime(
+    TimeOfDay current,
+    void Function(TimeOfDay) assign,
+  ) async {
+    final chosen = await _chooseTime(current);
+    if (chosen != null) setState(() => assign(chosen));
+  }
+
+  SleepEntry _buildEntry() {
+    final existing = _existing;
+    return SleepEntry(
+      id: existing?.id ?? DateTime.now().microsecondsSinceEpoch,
+      date: DateFormat('yyyy-MM-dd').format(_date),
+      bedTime: _timeLabel(_bedTime),
+      lightsOutTime: _timeLabel(_lightsOut),
+      sleepLatencyMinutes: _latency,
+      awakeningCount: _awakenings,
+      wakeAfterSleepOnsetMinutes: _waso,
+      finalWakeTime: _timeLabel(_finalWake),
+      outOfBedTime: _timeLabel(_outOfBed),
+      quality: _quality,
+      restedness: _restedness,
+      napMinutes: _optionalOpen || existing?.napMinutes != null
+          ? _napMinutes
+          : null,
+      caffeineAfter14: _optionalOpen || existing?.caffeineAfter14 != null
+          ? _caffeine
+          : null,
+      alcoholEvening: _optionalOpen || existing?.alcoholEvening != null
+          ? _alcohol
+          : null,
+      comment: _commentController.text.trim(),
+      bedTargetAtEntry: existing != null
+          ? existing.bedTargetAtEntry
+          : widget.bedTarget,
+    );
+  }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    final date = DateFormat('yyyy-MM-dd').format(_date);
-    final oldEntry = widget.entries
-        .where((entry) => entry.date == date)
-        .firstOrNull;
-    final entry = SleepEntry(
-      id: oldEntry?.id ?? DateTime.now().microsecondsSinceEpoch,
-      date: date,
-      bedTime: _timeLabel(_bedTime),
-      sleepTime: _timeLabel(_sleepTime),
-      wakeTime: _timeLabel(_wakeTime),
-      awakePeriods: _awakeControllers
-          .map((controller) => int.parse(controller.text))
-          .toList(),
-      comment: _commentController.text.trim(),
-      bedTargetAtEntry: oldEntry?.bedTargetAtEntry ?? widget.bedTarget,
-    );
+    final entry = _buildEntry();
+    final problems = [
+      if (_quality == null || _restedness == null)
+        'Bitte wähle Schlafqualität und Erholung.',
+      ...validateSleepEntry(entry),
+    ];
+    if (problems.isNotEmpty) {
+      setState(() => _problems = problems);
+      return;
+    }
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _problems = const [];
+    });
     try {
       await widget.onSave(entry);
       if (!mounted) return;
-      setState(() => _preview = entry);
+      setState(() {
+        _preview = entry;
+        _existing = entry;
+      });
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Nacht gespeichert')));
     } on Object catch (error) {
-      widget.onError('Nacht konnte nicht gespeichert werden: $error');
+      widget.onError(
+        'Nacht konnte nicht gespeichert werden: $error',
+        onRetry: () {
+          if (mounted) _submit();
+        },
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  void _setAwakenings(int value) {
+    setState(() {
+      _awakenings = value;
+      if (value == 0) _waso = 0;
+    });
+  }
+
+  void _setWaso(int value) {
+    setState(() {
+      _waso = value;
+      // Wachzeit ohne Wachphase wäre widersprüchlich; eine Phase reicht dann.
+      if (value > 0 && _awakenings == 0) _awakenings = 1;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.sleepPalette;
+    final existing = _existing;
+    final openNights = [
+      for (var back = 1; back <= diaryBackfillNights; back++)
+        _today.subtract(Duration(days: back)),
+    ];
+    final editingOlderNight =
+        existing != null && !isNightOpenForNewEntry(_date, _today);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         _Panel(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _SectionTitle('Neue Nacht erfassen'),
-                const SizedBox(height: 14),
-                const _FieldLabel('Datum der Nacht'),
-                const SizedBox(height: 6),
-                _PickerField(
-                  icon: Icons.calendar_today_outlined,
-                  label: _dateLabel(_date),
-                  onTap: _chooseDate,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Uhrzeit im 24-Stunden-Format · Stunde und Minute separat eingeben',
-                  style: TextStyle(color: palette.textMuted, fontSize: 12),
-                ),
-                const SizedBox(height: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SectionTitle(
+                existing == null ? 'Neue Nacht erfassen' : 'Nacht bearbeiten',
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Schätzen reicht. Schau nachts nicht auf die Uhr – ungefähre '
+                'Werte am Morgen genügen.',
+                style: TextStyle(color: palette.textMuted, height: 1.4),
+              ),
+              const SizedBox(height: 14),
+              const _FieldLabel('Welche Nacht?'),
+              const SizedBox(height: 6),
+              if (editingOlderNight)
                 Row(
                   children: [
-                    Expanded(
-                      child: _TimePicker(
-                        label: 'Ins Bett',
-                        value: _bedTime,
-                        onTap: () async {
-                          final chosen = await _chooseTime(_bedTime);
-                          if (chosen != null) setState(() => _bedTime = chosen);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _TimePicker(
-                        label: 'Eingeschlafen',
-                        value: _sleepTime,
-                        onTap: () async {
-                          final chosen = await _chooseTime(_sleepTime);
-                          if (chosen != null) {
-                            setState(() => _sleepTime = chosen);
-                          }
-                        },
-                      ),
+                    Expanded(child: Text(_nightLabel(_date))),
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _selectNight(openNights.first)),
+                      child: const Text('Neue Nacht'),
                     ),
                   ],
-                ),
-                const SizedBox(height: 14),
-                _TimePicker(
-                  label: 'Aufgestanden',
-                  value: _wakeTime,
-                  onTap: () async {
-                    final chosen = await _chooseTime(_wakeTime);
-                    if (chosen != null) setState(() => _wakeTime = chosen);
-                  },
-                ),
-                const SizedBox(height: 18),
-                Row(
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    const Expanded(child: _FieldLabel('Wachphasen nachts')),
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _awakeControllers.add(
-                            TextEditingController(text: '15'),
-                          );
-                        });
-                      },
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Hinzufügen'),
-                    ),
+                    for (final night in openNights)
+                      ChoiceChip(
+                        label: Text(
+                          '${_nightLabel(night)}'
+                          '${_entryFor(night) != null ? ' ✓' : ''}',
+                        ),
+                        tooltip: _entryFor(night) != null
+                            ? 'Schon eingetragen, wird bearbeitet'
+                            : null,
+                        selected: DateUtils.isSameDay(night, _date),
+                        onSelected: (_) => setState(() => _selectNight(night)),
+                      ),
                   ],
                 ),
-                if (_awakeControllers.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Keine Wachphasen hinzugefügt',
-                      style: TextStyle(color: palette.textMuted, fontSize: 13),
+              const SizedBox(height: 6),
+              Text(
+                'Nachtragen geht bis $diaryBackfillNights Nächte zurück. '
+                'Ältere Nächte kannst du in der Historie bearbeiten.',
+                style: TextStyle(color: palette.textMuted, fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Uhrzeit im 24-Stunden-Format · Stunde und Minute separat eingeben',
+                style: TextStyle(color: palette.textMuted, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _TimePicker(
+                      label: 'Ins Bett gegangen',
+                      value: _bedTime,
+                      onTap: () =>
+                          _pickTime(_bedTime, (time) => _bedTime = time),
                     ),
                   ),
-                for (var index = 0; index < _awakeControllers.length; index++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _awakeControllers[index],
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: 'Wachphase ${index + 1} · Minuten',
-                            ),
-                            validator: (value) {
-                              final minutes = int.tryParse(value ?? '');
-                              if (minutes == null ||
-                                  minutes < 1 ||
-                                  minutes > 600) {
-                                return '1 bis 600 Minuten eingeben';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Wachphase entfernen',
-                          onPressed: () {
-                            setState(() {
-                              _awakeControllers.removeAt(index).dispose();
-                            });
-                          },
-                          icon: Icon(Icons.close, color: palette.textMuted),
-                        ),
-                      ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _TimePicker(
+                      label: 'Licht aus',
+                      value: _lightsOut,
+                      onTap: () =>
+                          _pickTime(_lightsOut, (time) => _lightsOut = time),
                     ),
                   ),
-                const SizedBox(height: 8),
-                const _FieldLabel('Kommentar (optional)'),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _MinuteField(
+                label: 'Bis zum Einschlafen (geschätzt)',
+                value: _latency,
+                presets: const [5, 15, 30, 60],
+                onChanged: (value) => setState(() => _latency = value),
+              ),
+              const SizedBox(height: 14),
+              _CountField(
+                label: 'Wie oft warst du nachts wach?',
+                value: _awakenings,
+                onChanged: _setAwakenings,
+              ),
+              const SizedBox(height: 14),
+              _MinuteField(
+                label: 'Wach in der Nacht, insgesamt (geschätzt)',
+                value: _waso,
+                presets: const [0, 15, 30, 60],
+                onChanged: _setWaso,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _TimePicker(
+                      label: 'Endgültig aufgewacht',
+                      value: _finalWake,
+                      onTap: () =>
+                          _pickTime(_finalWake, (time) => _finalWake = time),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _TimePicker(
+                      label: 'Aufgestanden',
+                      value: _outOfBed,
+                      onTap: () =>
+                          _pickTime(_outOfBed, (time) => _outOfBed = time),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _RatingField(
+                label: 'Wie war dein Schlaf?',
+                value: _quality,
+                lowLabel: 'sehr schlecht',
+                highLabel: 'sehr gut',
+                onChanged: (value) => setState(() => _quality = value),
+              ),
+              const SizedBox(height: 14),
+              _RatingField(
+                label: 'Wie erholt fühlst du dich?',
+                value: _restedness,
+                lowLabel: 'gar nicht',
+                highLabel: 'sehr erholt',
+                onChanged: (value) => setState(() => _restedness = value),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () => setState(() => _optionalOpen = !_optionalOpen),
+                icon: Icon(
+                  _optionalOpen ? Icons.expand_less : Icons.expand_more,
+                ),
+                label: const Text('Weitere Angaben (optional)'),
+              ),
+              if (_optionalOpen) ...[
+                _MinuteField(
+                  label: 'Nickerchen am Tag davor, insgesamt',
+                  value: _napMinutes,
+                  presets: const [0, 20, 45, 90],
+                  onChanged: (value) => setState(() => _napMinutes = value),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Koffein nach 14 Uhr'),
+                  subtitle: const Text(
+                    'Kaffee, schwarzer Tee, Cola, Energydrink',
+                  ),
+                  value: _caffeine,
+                  onChanged: (value) => setState(() => _caffeine = value),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Alkohol am Abend'),
+                  value: _alcohol,
+                  onChanged: (value) => setState(() => _alcohol = value),
+                ),
                 const SizedBox(height: 6),
-                TextFormField(
+                const _FieldLabel('Notiz'),
+                const SizedBox(height: 6),
+                TextField(
                   controller: _commentController,
                   maxLines: 3,
                   minLines: 2,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
-                    hintText: 'z. B. unruhige Nacht, spätes Koffein …',
+                    hintText: 'z. B. unruhige Nacht, Termin am Morgen …',
                   ),
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _saving ? null : _submit,
-                    icon: _saving
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.nights_stay_outlined),
-                    label: Text(
-                      _saving ? 'Speichert …' : 'Speichern & berechnen',
+              ],
+              if (_problems.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: palette.warning.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: palette.warning.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final problem in _problems)
+                          Text(problem, style: TextStyle(color: palette.text)),
+                      ],
                     ),
                   ),
                 ),
               ],
-            ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _saving ? null : _submit,
+                  icon: _saving
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.nights_stay_outlined),
+                  label: Text(
+                    _saving ? 'Speichert …' : 'Speichern & berechnen',
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         if (_preview != null) ...[
@@ -989,6 +1141,206 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
       ],
     );
   }
+}
+
+/// Schätzwert in Minuten: Plus/Minus in 5-Minuten-Schritten und Schnellwahl.
+class _MinuteField extends StatelessWidget {
+  const _MinuteField({
+    required this.label,
+    required this.value,
+    required this.presets,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final List<int> presets;
+  final ValueChanged<int> onChanged;
+
+  static const _step = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(label),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            IconButton(
+              tooltip: '$label: 5 Minuten weniger',
+              onPressed: value > 0
+                  ? () => onChanged((value - _step).clamp(0, value))
+                  : null,
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            SizedBox(
+              width: 92,
+              child: Semantics(
+                label: '$label: ${formatDuration(value)}',
+                excludeSemantics: true,
+                child: Text(
+                  formatDuration(value),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: '$label: 5 Minuten mehr',
+              onPressed: value < maximumEstimateMinutes
+                  ? () => onChanged(
+                      (value + _step).clamp(0, maximumEstimateMinutes),
+                    )
+                  : null,
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final preset in presets)
+              ChoiceChip(
+                label: Text(formatDuration(preset)),
+                selected: value == preset,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) => onChanged(preset),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CountField extends StatelessWidget {
+  const _CountField({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(label),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Eine Wachphase weniger',
+              onPressed: value > 0 ? () => onChanged(value - 1) : null,
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            SizedBox(
+              width: 92,
+              child: Semantics(
+                label: '$label: $value',
+                excludeSemantics: true,
+                child: Text(
+                  value == 0 ? 'gar nicht' : '$value-mal',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Eine Wachphase mehr',
+              onPressed: value < maximumAwakenings
+                  ? () => onChanged(value + 1)
+                  : null,
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Bewertung von 1 bis 5 mit beschrifteten Enden.
+class _RatingField extends StatelessWidget {
+  const _RatingField({
+    required this.label,
+    required this.value,
+    required this.lowLabel,
+    required this.highLabel,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int? value;
+  final String lowLabel;
+  final String highLabel;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(label),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (var rating = 1; rating <= 5; rating++)
+              Semantics(
+                label:
+                    '$label: $rating von 5'
+                    '${rating == 1 ? ', $lowLabel' : ''}'
+                    '${rating == 5 ? ', $highLabel' : ''}',
+                child: ChoiceChip(
+                  label: Text('$rating'),
+                  selected: value == rating,
+                  onSelected: (_) => onChanged(rating),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '1 = $lowLabel · 5 = $highLabel',
+          style: TextStyle(color: palette.textMuted, fontSize: 11),
+        ),
+      ],
+    );
+  }
+}
+
+TimeOfDay _parseTime(String time) {
+  final parts = time.split(':');
+  return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+}
+
+String _timeLabel(TimeOfDay time) =>
+    '${time.hour.toString().padLeft(2, '0')}:'
+    '${time.minute.toString().padLeft(2, '0')}';
+
+/// „Nacht vom 8. auf 9. Dez.“ – die Nacht beginnt am Abend von [date].
+String _nightLabel(DateTime date) {
+  final next = DateTime(date.year, date.month, date.day + 1);
+  return '${DateFormat('d.', 'de_DE').format(date)} auf '
+      '${DateFormat('d. MMM', 'de_DE').format(next)}';
 }
 
 class _TimePicker extends StatelessWidget {
@@ -1066,15 +1418,17 @@ class _PickerField extends StatelessWidget {
 class _HistoryTab extends StatelessWidget {
   const _HistoryTab({
     required this.entries,
+    required this.onEdit,
     required this.onDelete,
     required this.onSaveComment,
     required this.onError,
   });
 
   final List<SleepEntry> entries;
+  final ValueChanged<SleepEntry> onEdit;
   final Future<void> Function(SleepEntry) onDelete;
   final Future<void> Function(SleepEntry) onSaveComment;
-  final ValueChanged<String> onError;
+  final _ErrorReporter onError;
 
   @override
   Widget build(BuildContext context) {
@@ -1093,12 +1447,17 @@ class _HistoryTab extends StatelessWidget {
       itemBuilder: (context, index) {
         final entry = entries[index];
         final calculation = entry.calculation;
-        final statusColor = entry.bedTargetExceeded
+        final bedTarget = entry.bedTargetAtEntry;
+        final statusColor = bedTarget == null
+            ? palette.textMuted
+            : entry.bedTargetExceeded
             ? palette.danger
             : palette.success;
-        final status = entry.bedTargetExceeded
-            ? 'Bettzeit überzogen · Ziel ${formatBedTarget(entry.bedTargetAtEntry)}'
-            : 'Bettzeit eingehalten · Ziel ${formatBedTarget(entry.bedTargetAtEntry)}';
+        final status = bedTarget == null
+            ? 'Noch kein Bettzeit-Ziel'
+            : entry.bedTargetExceeded
+            ? 'Bettzeit überzogen · Ziel ${formatBedTarget(bedTarget)}'
+            : 'Bettzeit eingehalten · Ziel ${formatBedTarget(bedTarget)}';
 
         return _Panel(
           padding: EdgeInsets.zero,
@@ -1110,7 +1469,6 @@ class _HistoryTab extends StatelessWidget {
                   builder: (context) => _EntryDetailsDialog(
                     entry: entry,
                     onSaveComment: onSaveComment,
-                    onError: onError,
                   ),
                 ),
                 borderRadius: BorderRadius.circular(17),
@@ -1161,6 +1519,13 @@ class _HistoryTab extends StatelessWidget {
                             icon: Icons.hourglass_bottom,
                             text: formatDuration(calculation.sleepLatency),
                           ),
+                          _MetaText(
+                            icon: Icons.visibility_outlined,
+                            text: entry.awakeningCount == 0
+                                ? 'nachts nicht wach'
+                                : '${entry.awakeningCount}× wach · '
+                                      '${formatDuration(calculation.midNightAwake)}',
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -1185,41 +1550,53 @@ class _HistoryTab extends StatelessWidget {
                 ),
               ),
               Divider(height: 1, color: palette.violet.withValues(alpha: 0.18)),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () async {
-                    final shouldDelete = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Eintrag löschen?'),
-                        content: Text(
-                          'Die Nacht vom ${_dateLabel(DateTime.parse(entry.date))} '
-                          'wird dauerhaft gelöscht.',
+              Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => onEdit(entry),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Bearbeiten'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final shouldDelete = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Eintrag löschen?'),
+                          content: Text(
+                            'Die Nacht vom ${_dateLabel(DateTime.parse(entry.date))} '
+                            'wird dauerhaft gelöscht.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Abbrechen'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text('Löschen'),
+                            ),
+                          ],
                         ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Abbrechen'),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Löschen'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (shouldDelete != true) return;
-                    try {
-                      await onDelete(entry);
-                    } on Object catch (error) {
-                      onError('Eintrag konnte nicht gelöscht werden: $error');
-                    }
-                  },
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Löschen'),
-                  style: TextButton.styleFrom(foregroundColor: palette.danger),
-                ),
+                      );
+                      if (shouldDelete != true) return;
+                      try {
+                        await onDelete(entry);
+                      } on Object catch (error) {
+                        onError(
+                          'Eintrag konnte nicht gelöscht werden: $error',
+                          onRetry: () => onDelete(entry),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Löschen'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: palette.danger,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1230,15 +1607,10 @@ class _HistoryTab extends StatelessWidget {
 }
 
 class _EntryDetailsDialog extends StatefulWidget {
-  const _EntryDetailsDialog({
-    required this.entry,
-    required this.onSaveComment,
-    required this.onError,
-  });
+  const _EntryDetailsDialog({required this.entry, required this.onSaveComment});
 
   final SleepEntry entry;
   final Future<void> Function(SleepEntry) onSaveComment;
-  final ValueChanged<String> onError;
 
   @override
   State<_EntryDetailsDialog> createState() => _EntryDetailsDialogState();
@@ -1247,6 +1619,7 @@ class _EntryDetailsDialog extends StatefulWidget {
 class _EntryDetailsDialogState extends State<_EntryDetailsDialog> {
   late final TextEditingController _commentController;
   bool _saving = false;
+  String? _error;
 
   @override
   void initState() {
@@ -1261,14 +1634,21 @@ class _EntryDetailsDialogState extends State<_EntryDetailsDialog> {
   }
 
   Future<void> _save() async {
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       await widget.onSaveComment(
         widget.entry.copyWith(comment: _commentController.text.trim()),
       );
       if (mounted) Navigator.pop(context);
     } on Object catch (error) {
-      widget.onError('Kommentar konnte nicht gespeichert werden: $error');
+      if (mounted) {
+        setState(() {
+          _error = 'Kommentar konnte nicht gespeichert werden: $error';
+        });
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1277,7 +1657,6 @@ class _EntryDetailsDialogState extends State<_EntryDetailsDialog> {
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
-    final calculation = entry.calculation;
     return AlertDialog(
       title: Text(_dateLabel(DateTime.parse(entry.date))),
       content: SingleChildScrollView(
@@ -1289,21 +1668,22 @@ class _EntryDetailsDialogState extends State<_EntryDetailsDialog> {
             children: [
               _EntrySummary(entry: entry, showTitle: false),
               const SizedBox(height: 15),
-              Text('Ins Bett: ${entry.bedTime}'),
-              Text('Eingeschlafen: ${entry.sleepTime}'),
-              Text('Aufgestanden: ${entry.wakeTime}'),
-              Text(
-                'Einschlafzeit: ${formatDuration(calculation.sleepLatency)}',
-              ),
-              if (entry.awakePeriods.isNotEmpty)
+              for (final line in describeSleepEntry(entry))
+                Text('${line.label}: ${line.value}'),
+              if (entry.bedTargetExceeded)
+                const Text('Bettzeit-Ziel überzogen'),
+              if (entry.isLegacy) ...[
+                const SizedBox(height: 6),
                 Text(
-                  'Wachphasen: ${entry.awakePeriods.map(formatDuration).join(', ')}'
-                  ' (gesamt ${formatDuration(calculation.midNightAwake)})',
+                  'Aus der früheren Tagebuch-Version übernommen. '
+                  '„$notRecordedLabel“ heißt: Diese Angabe gab es damals noch '
+                  'nicht.',
+                  style: TextStyle(
+                    color: context.sleepPalette.textMuted,
+                    fontSize: 12,
+                  ),
                 ),
-              Text(
-                'Ziel damals: ${formatBedTarget(entry.bedTargetAtEntry)}'
-                '${entry.bedTargetExceeded ? ' · überzogen' : ''}',
-              ),
+              ],
               const SizedBox(height: 16),
               const _FieldLabel('Kommentar'),
               const SizedBox(height: 6),
@@ -1314,6 +1694,17 @@ class _EntryDetailsDialogState extends State<_EntryDetailsDialog> {
                   hintText: 'Kommentar hinzufügen oder ändern …',
                 ),
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _error!,
+                  style: TextStyle(color: context.sleepPalette.danger),
+                ),
+                TextButton(
+                  onPressed: _saving ? null : _save,
+                  child: const Text('Erneut versuchen'),
+                ),
+              ],
             ],
           ),
         ),
@@ -1381,7 +1772,10 @@ class _EntrySummary extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(entry.bedTime, style: TextStyle(color: palette.textMuted)),
-              Text(entry.wakeTime, style: TextStyle(color: palette.textMuted)),
+              Text(
+                entry.outOfBedTime,
+                style: TextStyle(color: palette.textMuted),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -1400,6 +1794,9 @@ class _EntrySummary extends StatelessWidget {
   }
 }
 
+/// Die Nacht als Abfolge: wach im Bett bis zum Einschlafen, Schlaf, die
+/// nächtliche Wachzeit (als ein Block in der Mitte, weil nur die Summe
+/// geschätzt wird), Schlaf, wach im Bett bis zum Aufstehen.
 class _SleepTimeline extends StatelessWidget {
   const _SleepTimeline({required this.entry});
 
@@ -1411,43 +1808,39 @@ class _SleepTimeline extends StatelessWidget {
     final calculation = entry.calculation;
     if (calculation.timeInBed == 0) return const SizedBox.shrink();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final scale = width / calculation.timeInBed;
-        final sleepStart = calculation.sleepLatency * scale;
-        final sleepWidth = calculation.sleepDuration * scale;
-        final awakeWidth = (calculation.midNightAwake * scale)
-            .clamp(0, sleepWidth * 0.5)
-            .toDouble();
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            height: 18,
-            child: Stack(
-              children: [
-                Container(color: palette.bed.withValues(alpha: 0.35)),
-                if (sleepWidth > 0)
-                  Positioned(
-                    left: sleepStart,
-                    width: sleepWidth,
-                    top: 0,
-                    bottom: 0,
-                    child: Container(color: palette.sleep),
-                  ),
-                if (awakeWidth > 0 && sleepWidth > 0)
-                  Positioned(
-                    left: sleepStart + sleepWidth * 0.4,
-                    width: awakeWidth,
-                    top: 0,
-                    bottom: 0,
-                    child: Container(color: palette.awake),
-                  ),
-              ],
-            ),
+    final firstSleep = calculation.sleepDuration ~/ 2;
+    final segments = <(int, Color)>[
+      (
+        calculation.beforeLightsOut + calculation.sleepLatency,
+        palette.bed.withValues(alpha: 0.35),
+      ),
+      (firstSleep, palette.sleep),
+      (calculation.midNightAwake, palette.awake),
+      (calculation.sleepDuration - firstSleep, palette.sleep),
+      (calculation.afterFinalWake, palette.bed.withValues(alpha: 0.35)),
+    ].where((segment) => segment.$1 > 0).toList();
+
+    return Semantics(
+      image: true,
+      label:
+          'Zeitleiste der Nacht: ${formatDuration(calculation.timeInBed)} im '
+          'Bett, davon ${formatDuration(calculation.sleepDuration)} Schlaf und '
+          '${formatDuration(calculation.awakeInBed)} wach.',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          height: 18,
+          child: Row(
+            children: [
+              for (final (minutes, color) in segments)
+                Expanded(
+                  flex: minutes,
+                  child: ColoredBox(color: color),
+                ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -1523,6 +1916,12 @@ class _StatsTabState extends State<_StatsTab> {
     final averageLatency = _average(
       periodEntries.map((entry) => entry.calculation.sleepLatency),
     );
+    final averageNightAwake = _average(
+      periodEntries.map((entry) => entry.calculation.midNightAwake),
+    );
+    final mixesVersions =
+        periodEntries.any((entry) => entry.isLegacy) &&
+        periodEntries.any((entry) => !entry.isLegacy);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -1572,14 +1971,20 @@ class _StatsTabState extends State<_StatsTab> {
                 children: [
                   Expanded(
                     child: _CompactMetric(
-                      label: 'Ø protokollierte Schlafdauer',
+                      label: 'Ø geschätzte Schlafdauer',
                       value: formatDuration(averageSleep),
                     ),
                   ),
                   Expanded(
                     child: _CompactMetric(
-                      label: 'Ø Einschlafzeit',
+                      label: 'Ø Einschlafdauer',
                       value: formatDuration(averageLatency),
+                    ),
+                  ),
+                  Expanded(
+                    child: _CompactMetric(
+                      label: 'Ø nachts wach',
+                      value: formatDuration(averageNightAwake),
                     ),
                   ),
                 ],
@@ -1605,6 +2010,13 @@ class _StatsTabState extends State<_StatsTab> {
                 'nicht zwingend eine Kalenderwoche.',
                 style: TextStyle(color: palette.textMuted, fontSize: 11),
               ),
+              if (mixesVersions) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _diaryVersionNote,
+                  style: TextStyle(color: palette.textMuted, fontSize: 11),
+                ),
+              ],
             ],
           ),
         ),
@@ -1828,7 +2240,12 @@ class _MetaText extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: palette.textMuted),
         const SizedBox(width: 4),
-        Text(text, style: TextStyle(color: palette.textMuted, fontSize: 12)),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(color: palette.textMuted, fontSize: 12),
+          ),
+        ),
       ],
     );
   }
@@ -1982,9 +2399,9 @@ class _EmptyState extends StatelessWidget {
 }
 
 Color _efficiencyColor(int efficiency, SleepPalette palette) {
-  if (efficiency >= 85) return palette.success;
-  if (efficiency >= 70) return palette.warning;
-  return palette.danger;
+  if (efficiency >= 90) return palette.success;
+  if (efficiency >= 80) return palette.textMuted;
+  return palette.warning;
 }
 
 String _dateLabel(DateTime date, {bool short = false}) {
@@ -1993,6 +2410,13 @@ String _dateLabel(DateTime date, {bool short = false}) {
     'de_DE',
   ).format(date);
 }
+
+// Neue Einträge zählen die Zeit vor „Licht aus“ und nach dem Aufwachen zur
+// Bettzeit, aber nicht zum Schlaf. Ältere Einträge kannten diese Angaben nicht.
+const String _diaryVersionNote =
+    'Diese Periode enthält Nächte aus der früheren Tagebuch-Version. Neue '
+    'Einträge zählen auch die Zeit vor „Licht aus“ und nach dem Aufwachen '
+    'zur Bettzeit; die Schlafeffizienz fällt dadurch oft etwas niedriger aus.';
 
 String _nightCountLabel(int count) => count == 1 ? '1 Nacht' : '$count Nächte';
 
@@ -2008,11 +2432,11 @@ String _sleepInsight(
   int sleepDuration,
   int nights,
 ) {
-  return 'Aus ${_nightCountLabel(nights)}: Die Schlafeffizienz von $efficiency % '
-      'setzt die geschätzte Schlafdauer ins Verhältnis zur Zeit im Bett. '
-      'Sie wird aus deinen Angaben berechnet und ist keine Diagnose oder '
-      'Bewertung deiner Schlafgesundheit. Durchschnittlich waren es '
-      '${formatDuration(sleepDuration)} protokollierter Schlaf und '
-      '${formatDuration(latency)} bis zum Einschlafen. Die 85-%-Marke ist '
-      'ausschließlich eine Regel für eine mögliche Änderung des Bettzeit-Ziels.';
+  return 'Aus ${_nightCountLabel(nights)}: Im Schnitt warst du $efficiency % '
+      'der Zeit im Bett tatsächlich geschlafen. Du hast ungefähr '
+      '${formatDuration(sleepDuration)} geschlafen und brauchtest '
+      '${formatDuration(latency)} zum Einschlafen. Als Orientierung für das '
+      'Bettzeit-Ziel gilt: Ab 90 % im Schnitt kann eine Verlängerung helfen. '
+      'Darunter hilft es meist, die Grundregeln für Bett und Schlaf '
+      'beizubehalten. Anpassungen besprichst du im Wochen-Check-in.';
 }

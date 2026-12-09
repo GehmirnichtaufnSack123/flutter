@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 import 'app_theme.dart';
-import 'forest_background.dart';
 import 'sleep_entry.dart';
-import 'sleep_knowledge.dart';
+import 'knowledge/course/course_controller.dart';
+import 'knowledge/course/course_page.dart';
+import 'knowledge/course/course_plan.dart';
+import 'knowledge/safety_texts.dart';
 import 'sleep_report.dart';
 import 'sleep_store.dart';
 
@@ -16,7 +19,8 @@ class AppShell extends StatefulWidget {
     super.key,
   });
 
-  final Widget trackerPage;
+  /// Baut den Tracker; er bekommt den Kurs für das Bettzeit-Ziel.
+  final Widget Function(CourseController course) trackerPage;
   final ThemeMode themeMode;
   final Future<void> Function(ThemeMode mode) onThemeModeChanged;
 
@@ -28,12 +32,12 @@ class _AppShellState extends State<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _selectedDestination = 0;
   int _dataRevision = 0;
+  final CourseController _course = CourseController();
 
   static const _destinations = [
-    _Destination('Home', Icons.home_outlined),
+    _Destination('Start', Icons.home_outlined),
     _Destination('Schlaftracker', Icons.nights_stay_outlined),
-    _Destination('Schlafwissen', Icons.menu_book_outlined),
-    _Destination('Praktische Tipps', Icons.lightbulb_outline),
+    _Destination('Schlafkurs', Icons.menu_book_outlined),
     _Destination('Einstellungen', Icons.settings_outlined),
   ];
 
@@ -77,7 +81,7 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                     Text(
-                      'Reset your sleep',
+                      'Schlaf neu erleben',
                       style: TextStyle(color: palette.textMuted),
                     ),
                   ],
@@ -103,36 +107,40 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
       ),
-      body: Stack(
-        fit: StackFit.expand,
+      body: IndexedStack(
+        sizing: StackFit.expand,
+        index: _selectedDestination,
         children: [
-          const AnimatedForestBackground(),
-          IndexedStack(
-            index: _selectedDestination,
-            children: [
-              _HomePage(
-                onOpenTracker: () => _selectDestination(1),
-                onOpenKnowledge: () => _selectDestination(2),
-                onOpenTips: () => _selectDestination(3),
-              ),
-              KeyedSubtree(
-                key: ValueKey(_dataRevision),
-                child: widget.trackerPage,
-              ),
-              SleepKnowledgePage(key: ValueKey(_dataRevision)),
-              const _PracticalTipsPage(),
-              _SettingsPage(
-                themeMode: widget.themeMode,
-                onThemeModeChanged: widget.onThemeModeChanged,
-                onSleepDataDeleted: () {
-                  setState(() => _dataRevision++);
-                },
-              ),
-            ],
+          _HomePage(
+            onOpenTracker: () => _selectDestination(1),
+            onOpenKnowledge: () => _selectDestination(2),
+          ),
+          KeyedSubtree(
+            key: ValueKey(_dataRevision),
+            child: widget.trackerPage(_course),
+          ),
+          CoursePage(
+            controller: _course,
+            active: _selectedDestination == 2,
+          ),
+          _SettingsPage(
+            themeMode: widget.themeMode,
+            onThemeModeChanged: widget.onThemeModeChanged,
+            course: _course,
+            onSleepDataDeleted: () {
+              setState(() => _dataRevision++);
+              _course.load();
+            },
           ),
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _course.dispose();
+    super.dispose();
   }
 
   void _selectDestination(int index) {
@@ -145,12 +153,10 @@ class _HomePage extends StatelessWidget {
   const _HomePage({
     required this.onOpenTracker,
     required this.onOpenKnowledge,
-    required this.onOpenTips,
   });
 
   final VoidCallback onOpenTracker;
   final VoidCallback onOpenKnowledge;
-  final VoidCallback onOpenTips;
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +192,7 @@ class _HomePage extends StatelessWidget {
                 ),
               ),
               Text(
-                'Reset your sleep',
+                'Schlaf neu erleben',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: palette.accent,
                   fontWeight: FontWeight.w600,
@@ -211,92 +217,28 @@ class _HomePage extends StatelessWidget {
         const SizedBox(height: 16),
         _HomeLinkCard(
           icon: Icons.menu_book_outlined,
-          title: 'Schlafwissen',
+          title: 'Dein Schlafkurs',
           description:
-              'Lerne mehr über Schlafprotokolle und CBT-I – verständlich und '
-              'ohne Fachjargon.',
+              'Elli begleitet dich Schritt für Schritt durch die kognitive '
+              'Verhaltenstherapie bei Schlafstörungen – in deinem Tempo.',
           onTap: onOpenKnowledge,
         ),
         const SizedBox(height: 12),
-        _HomeLinkCard(
-          icon: Icons.lightbulb_outline,
-          title: 'Praktische Tipps',
-          description:
-              'Entdecke sanfte, alltagstaugliche Ideen rund um Schlaf und '
-              'Entspannung.',
-          onTap: onOpenTips,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'SleepAI unterstützt dich beim Beobachten deiner Schlafmuster. '
-          'Die App ersetzt keine medizinische Beratung oder Behandlung.',
-          style: TextStyle(color: palette.textMuted, fontSize: 12, height: 1.5),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
-}
-
-class _PracticalTipsPage extends StatelessWidget {
-  const _PracticalTipsPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.sleepPalette;
-
-    return _PageLayout(
-      children: [
-        const _PageHeading(
-          icon: Icons.lightbulb_outline,
-          title: 'Praktische Tipps',
-          subtitle: 'Kleine Anregungen – finde heraus, was dir guttut.',
-        ),
-        const SizedBox(height: 16),
         const _InformationCard(
-          icon: Icons.wb_sunny_outlined,
-          title: 'Halte einen regelmäßigen Rhythmus',
+          icon: Icons.health_and_safety_outlined,
+          title: 'Wann ärztliche Abklärung sinnvoll ist',
           body:
-              'Ein möglichst gleichbleibender Aufstehzeitpunkt kann deinem '
-              'Tagesablauf Struktur geben. Wähle eine Routine, die zu deinem '
-              'Leben passt, statt nach einer einzelnen Nacht alles umzustellen.',
+              'Sprich mit einer Ärztin oder einem Arzt, wenn du tagsüber stark '
+              'müde bist, im Schlaf Atemaussetzer vermutest, einen unangenehmen '
+              'Bewegungsdrang in den Beinen spürst, depressive Symptome bemerkst '
+              'oder deine Schlafprobleme trotz eigener Schritte länger als drei '
+              'Monate anhalten.',
         ),
         const SizedBox(height: 12),
         const _InformationCard(
-          icon: Icons.self_improvement_outlined,
-          title: 'Gestalte den Abend ruhiger',
-          body:
-              'Plane eine kurze Übergangszeit vor dem Schlafengehen. '
-              'Gedämpftes Licht, eine ruhige Tätigkeit oder langsames Atmen '
-              'können beim Entspannen helfen. Es gibt keine einzelne Methode, '
-              'die für alle funktioniert.',
-        ),
-        const SizedBox(height: 12),
-        const _InformationCard(
-          icon: Icons.bedtime_outlined,
-          title: 'Achte auf deine Schläfrigkeit',
-          body:
-              'Geh ins Bett, wenn du schläfrig bist. Wenn du länger wach und '
-              'zunehmend angespannt bist, kann eine ruhige Tätigkeit bei '
-              'gedämpftem Licht außerhalb des Betts eine hilfreiche '
-              'Orientierung sein. Kehre zurück, wenn du wieder schläfrig bist.',
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: palette.warning.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: palette.warning.withValues(alpha: 0.3)),
-          ),
-          child: Text(
-            'Sicherheit geht vor: Bei ausgeprägter Tagesschläfrigkeit, '
-            'beim Fahren oder bei anderen aufmerksamkeitskritischen Aufgaben '
-            'hat Wachheit Vorrang. CBT-I-Schritte und Änderungen der Bettzeit '
-            'sollten bei gesundheitlichen Risiken mit einer Fachperson '
-            'besprochen werden.',
-            style: TextStyle(color: palette.text, height: 1.5),
-          ),
+          icon: Icons.support_agent_outlined,
+          title: crisisNoticeTitle,
+          body: crisisNotice,
         ),
       ],
     );
@@ -307,11 +249,13 @@ class _SettingsPage extends StatefulWidget {
   const _SettingsPage({
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.course,
     required this.onSleepDataDeleted,
   });
 
   final ThemeMode themeMode;
   final Future<void> Function(ThemeMode mode) onThemeModeChanged;
+  final CourseController course;
   final VoidCallback onSleepDataDeleted;
 
   @override
@@ -321,6 +265,15 @@ class _SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<_SettingsPage> {
   final SleepStore _store = SleepStore();
   bool _working = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Für den Vorlese-Schalter muss der Kursstand geladen sein.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.course.ensureLoaded();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -350,10 +303,35 @@ class _SettingsPageState extends State<_SettingsPage> {
                   : Icons.light_mode_outlined,
               color: palette.accent,
             ),
-            title: const Text('Nachtmodus'),
+            title: const Text('Abendmodus'),
             subtitle: const Text(
-              'Dunkles Lavendel-Design verwenden. Standardmäßig ist das '
-              'helle, freundliche Design aktiviert.',
+              'Augenfreundliches, dunkles Lavendel-Design. Standardmäßig '
+              'ist das helle Design aktiviert.',
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Material(
+          color: palette.surface.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: ListenableBuilder(
+            listenable: widget.course,
+            builder: (context, _) => SwitchListTile(
+              value: widget.course.readAloud,
+              onChanged: widget.course.setReadAloud,
+              secondary: Icon(
+                widget.course.readAloud
+                    ? Icons.volume_up_outlined
+                    : Icons.volume_off_outlined,
+                color: palette.accent,
+              ),
+              title: const Text('Elli liest vor'),
+              subtitle: const Text(
+                'Elli liest ihre Sätze im Schlafkurs vor. Der Text bleibt '
+                'immer sichtbar. Dafür nutzt SleepAI die Sprachausgabe deines '
+                'Geräts; SleepAI selbst sendet dabei keine Daten.',
+              ),
             ),
           ),
         ),
@@ -362,10 +340,12 @@ class _SettingsPageState extends State<_SettingsPage> {
           icon: Icons.lock_outline,
           title: 'Deine Schlafdaten',
           body:
-              'Schlafprotokolle und Bettzeit-Ziel werden lokal auf diesem '
-              'Gerät gespeichert. SleepAI enthält keine Werbung und überträgt '
-              'deine Daten nicht automatisch. Die lokale Speicherung ist '
-              'nicht mit einer Geräteverschlüsselung gleichzusetzen.',
+              'Schlafprotokolle, Bettzeit-Ziel, Lernfortschritt und '
+              'Kursnotizen werden nur lokal auf diesem '
+              'Gerät gespeichert. SleepAI enthält keine Werbung, kein '
+              'Tracking und keine Analysewerkzeuge von Drittanbietern. Die lokale '
+              'Speicherung ist nicht mit einer Geräteverschlüsselung '
+              'gleichzusetzen.',
         ),
         const SizedBox(height: 12),
         _SettingsActionCard(
@@ -381,11 +361,32 @@ class _SettingsPageState extends State<_SettingsPage> {
           icon: Icons.delete_outline,
           title: 'Schlafdaten löschen',
           description:
-              'Entfernt Schlafprotokolle, Bettzeit-Ziel und Lernfortschritt '
-              'von diesem Gerät. Der Anzeigemodus bleibt erhalten.',
+              'Entfernt Schlafprotokolle, Bettzeit-Ziel, Lernfortschritt '
+              'und Kursnotizen von diesem Gerät. Der Anzeigemodus bleibt.',
           destructive: true,
           onTap: _working ? null : _confirmDelete,
         ),
+        if (kDebugMode) ...[
+          const SizedBox(height: 12),
+          Material(
+            color: palette.surface.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: ListenableBuilder(
+              listenable: widget.course,
+              builder: (context, _) => SwitchListTile(
+                value: widget.course.unlockAll,
+                onChanged: widget.course.setUnlockAll,
+                secondary: Icon(Icons.lock_open_outlined, color: palette.warning),
+                title: const Text('Alle Kursschritte freischalten'),
+                subtitle: const Text(
+                  'Nur im Debug-Build sichtbar, zum Testen. Ändert den '
+                  'gespeicherten Fortschritt nicht.',
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -399,11 +400,20 @@ class _SettingsPageState extends State<_SettingsPage> {
         _showMessage('Es gibt noch keine Schlafdaten zum Exportieren.');
         return;
       }
+      await widget.course.ensureLoaded();
+      if (!mounted) return;
+      final checkIns = widget.course.progress.checkIns;
+      final planNotes = coursePlanNotes(widget.course.progress);
 
       final options = await showDialog<_ReportOptions>(
         context: context,
         builder: (context) =>
-            _buildReportOptionsDialog(context, stored.entries),
+            _buildReportOptionsDialog(
+              context,
+              stored.entries,
+              planNotes,
+              checkIns.length,
+            ),
       );
       if (options == null || !mounted) return;
 
@@ -411,6 +421,8 @@ class _SettingsPageState extends State<_SettingsPage> {
       final bytes = await createSleepReportPdf(
         entries,
         includeComments: options.includeComments,
+        planNotes: options.includePlan ? planNotes : const [],
+        checkIns: options.includeCheckIns ? checkIns : const [],
         generatedAt: DateTime.now(),
       );
       await Printing.sharePdf(
@@ -419,7 +431,12 @@ class _SettingsPageState extends State<_SettingsPage> {
       );
     } on Object catch (error) {
       if (!mounted) return;
-      _showMessage('Bericht konnte nicht erstellt oder geteilt werden: $error');
+      _showMessage(
+        'Bericht konnte nicht erstellt oder geteilt werden: $error',
+        onRetry: () {
+          if (mounted) _exportReport();
+        },
+      );
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -428,9 +445,14 @@ class _SettingsPageState extends State<_SettingsPage> {
   Widget _buildReportOptionsDialog(
     BuildContext context,
     List<SleepEntry> entries,
+    List<PlanNote> planNotes,
+    int checkInCount,
   ) {
     var period = _ReportPeriod.lastSeven;
     var includeComments = false;
+    var includePlan = false;
+    // Check-in-Ergebnisse sind persönliche Selbstauskünfte: nur auf Wunsch.
+    var includeCheckIns = false;
 
     return StatefulBuilder(
       builder: (context, setDialogState) {
@@ -475,11 +497,32 @@ class _SettingsPageState extends State<_SettingsPage> {
                   onChanged: (value) =>
                       setDialogState(() => includeComments = value ?? false),
                 ),
+                if (planNotes.isNotEmpty)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: includePlan,
+                    title: const Text('Persönlichen Plan aus dem Kurs einfügen'),
+                    subtitle: const Text('Erste-Hilfe-Karte, Pufferzeit und Grübelzeit'),
+                    onChanged: (value) =>
+                        setDialogState(() => includePlan = value ?? false),
+                  ),
+                if (checkInCount > 0)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: includeCheckIns,
+                    title: const Text('Check-in-Ergebnisse einfügen'),
+                    subtitle: const Text(
+                      'Befinden, Antworten und Tipps aus dem Zeitraum',
+                    ),
+                    onChanged: (value) =>
+                        setDialogState(() => includeCheckIns = value ?? false),
+                  ),
                 const SizedBox(height: 8),
                 const Text(
                   'Der Bericht enthält Datum, eingetragene Uhrzeiten, '
                   'Bettzeit-Ziel und daraus berechnete Schlafwerte. '
-                  'Kommentare werden nur mit deiner Auswahl aufgenommen. '
+                  'Notizen, Plan und Check-ins werden nur mit deiner '
+                  'Auswahl aufgenommen. '
                   'Danach öffnet sich die Teilen-/Speichern-Funktion deines '
                   'Geräts; es wird nichts automatisch versendet.',
                 ),
@@ -497,6 +540,8 @@ class _SettingsPageState extends State<_SettingsPage> {
                 _ReportOptions(
                   period: period,
                   includeComments: includeComments,
+                  includePlan: includePlan,
+                  includeCheckIns: includeCheckIns,
                 ),
               ),
               icon: const Icon(Icons.picture_as_pdf_outlined),
@@ -514,8 +559,9 @@ class _SettingsPageState extends State<_SettingsPage> {
       builder: (context) => AlertDialog(
         title: const Text('Schlafdaten löschen?'),
         content: const Text(
-          'Alle gespeicherten Schlafnächte, das Bettzeit-Ziel und dein '
-          'Lernfortschritt im Schlafwissen werden dauerhaft von diesem Gerät '
+          'Alle gespeicherten Schlafnächte, das Bettzeit-Ziel, dein '
+          'Kursfortschritt und deine Kursnotizen werden dauerhaft '
+          'von diesem Gerät '
           'entfernt. Deine Theme-Einstellung bleibt erhalten. Dieser Schritt '
           'kann nicht rückgängig gemacht werden.',
         ),
@@ -532,7 +578,10 @@ class _SettingsPageState extends State<_SettingsPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    await _deleteSleepData();
+  }
 
+  Future<void> _deleteSleepData() async {
     setState(() => _working = true);
     try {
       await _store.clearSleepData();
@@ -543,16 +592,26 @@ class _SettingsPageState extends State<_SettingsPage> {
       if (!mounted) return;
       _showMessage(
         'Schlafdaten konnten nicht vollständig gelöscht werden: $error',
+        onRetry: () {
+          if (mounted) _deleteSleepData();
+        },
       );
     } finally {
       if (mounted) setState(() => _working = false);
     }
   }
 
-  void _showMessage(String message) {
+  void _showMessage(String message, {VoidCallback? onRetry}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: onRetry == null
+              ? null
+              : SnackBarAction(label: 'Erneut versuchen', onPressed: onRetry),
+        ),
+      );
   }
 
   Future<void> _changeTheme(BuildContext context, ThemeMode mode) async {
@@ -566,6 +625,10 @@ class _SettingsPageState extends State<_SettingsPage> {
           SnackBar(
             content: Text(
               'Einstellung konnte nicht gespeichert werden: $error',
+            ),
+            action: SnackBarAction(
+              label: 'Erneut versuchen',
+              onPressed: () => _changeTheme(context, mode),
             ),
           ),
         );
@@ -585,10 +648,17 @@ enum _ReportPeriod {
 }
 
 class _ReportOptions {
-  const _ReportOptions({required this.period, required this.includeComments});
+  const _ReportOptions({
+    required this.period,
+    required this.includeComments,
+    required this.includePlan,
+    required this.includeCheckIns,
+  });
 
   final _ReportPeriod period;
   final bool includeComments;
+  final bool includePlan;
+  final bool includeCheckIns;
 }
 
 List<SleepEntry> _entriesForPeriod(
