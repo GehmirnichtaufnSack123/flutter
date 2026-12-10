@@ -201,7 +201,7 @@ nur als Vorschlag gezeigt (nie unter 5 Stunden). Der alte Merkzettel wird nicht
 
 ## Ellis Stimme
 
-Folien mit Vortrag (bisher Module 1 bis 6) gibt es zum Anhören und zum Lesen. Beim
+Folien mit Vortrag (bisher Module 1 bis 9) gibt es zum Anhören und zum Lesen. Beim
 Anhören trägt Elli den Inhalt in kurzen Abschnitten vor, und auf dem
 Bildschirm steht die Kernaussage. Pause, Wiederholen und „Erklär's mir
 einfacher“ gehören dazu; zur nächsten Folie geht es nur von Hand. Die Wahl

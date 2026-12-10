@@ -112,3 +112,21 @@ const vanStraten2018 = KnowledgeSource(
       'van Straten et al. (2018): Cognitive and behavioral therapies in the treatment of insomnia: a meta-analysis. Sleep Med Rev 38, 3–16.',
   url: 'https://doi.org/10.1016/j.smrv.2017.02.001',
 );
+
+const reynerHorne1997 = KnowledgeSource(
+  citation:
+      'Reyner & Horne (1997): Suppression of sleepiness in drivers: combination of caffeine with a short nap. Psychophysiology 34(6), 721–725.',
+  url: 'https://doi.org/10.1111/j.1469-8986.1997.tb02148.x',
+);
+
+const reynerHorne1998 = KnowledgeSource(
+  citation:
+      'Reyner & Horne (1998): Evaluation “in-car” countermeasures to sleepiness: cold air and radio. Sleep 21(1), 46–50.',
+  url: 'https://pubmed.ncbi.nlm.nih.gov/9485532/',
+);
+
+const shen2006 = KnowledgeSource(
+  citation:
+      'Shen, Barbera & Shapiro (2006): Distinguishing sleepiness and fatigue: focus on definition and measurement. Sleep Med Rev 10(1), 63–76.',
+  url: 'https://doi.org/10.1016/j.smrv.2005.05.004',
+);

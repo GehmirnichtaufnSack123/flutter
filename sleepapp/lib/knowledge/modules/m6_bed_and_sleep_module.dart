@@ -70,8 +70,9 @@ const bedAndSleepModule = KnowledgeModule(
       title: 'Müde ist nicht schläfrig',
       paragraphs: [
         'Die erste Regel heißt: Geh erst ins Bett, wenn du schläfrig bist. Hast du ein Schlaffenster, gilt zusätzlich deine früheste Zubettgehzeit.',
-        // TODO(fachlich): Abgrenzung „müde“ und „schläfrig“ und die Anzeichen
-        // mit Quelle belegen.
+        // Quelle: Shen et al. 2006 (Schläfrigkeit und Erschöpfung sind verwandte,
+        // aber verschiedene Zustände).
+        // TODO(fachlich): Die Anzeichen für Schläfrigkeit prüfen.
         'Dabei hilft es, zwei Gefühle auseinanderzuhalten. Müde bist du, wenn dir Kraft fehlt. Schläfrig bist du, wenn du gleich einschlafen könntest: Die Augen fallen dir zu, der Kopf sinkt nach vorn, du liest denselben Satz zum dritten Mal. Viele Menschen mit Schlafproblemen sind erschöpft und gleichzeitig hellwach. Wer dann ins Bett geht, liegt meist wieder wach.',
         // Quelle: AWMF 2025, S. 15; Edinger et al. 2021.
         'Die zweite Regel: Nutze dein Bett nur zum Schlafen und für Sex. Lesen, Fernsehen und Handy bekommen einen anderen Platz. Hast du nur ein Zimmer, genügt ein Sessel oder ein bequemer Stuhl. Wichtig ist nur, dass es nicht das Bett ist.',
@@ -566,5 +567,5 @@ const bedAndSleepModule = KnowledgeModule(
     'Liegst du lange wach, steh auf, tu etwas Ruhiges und geh schläfrig zurück ins Bett.',
     'Am Anfang können die Nächte kürzer sein. Es muss nicht jede Nacht klappen.',
   ],
-  sources: [awmf2025, edinger2021, ebrahim2013],
+  sources: [awmf2025, edinger2021, shen2006, ebrahim2013],
 );
