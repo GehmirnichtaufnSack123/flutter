@@ -27,22 +27,56 @@ const firstAidTitle = 'Deine Erste-Hilfe-Karte';
 
 /// M11 Dranbleiben: eigener Verlauf, Rückschläge, frühe Warnzeichen und ein
 /// Plan für schwierige Phasen.
-// Quellen: van Straten et al. 2018 (anhaltende Wirkung der KVT-I);
-// AWMF S3 Insomnie 2025; Riemann et al. 2023; Edinger et al. 2021.
+// Quellen: van der Zweerde et al. 2019 (Wirkung der KVT-I bis zu einem Jahr
+// belegt, mit der Zeit schwächer); AWMF S3 Insomnie 2025, S. 16; Edinger et
+// al. 2021.
 const stayingOnTrackModule = KnowledgeModule(
   id: 'm11-staying-on-track',
   title: 'Dranbleiben',
   subtitle: 'Dein Plan für schwierige Phasen',
-  estimatedMinutes: 13,
+  estimatedMinutes: 14,
   slides: [
     KnowledgeSlide(
       title: 'Dein Weg bis hierher',
       paragraphs: [
-        'Du hast über Wochen Tagebuch geführt, ein Schlaffenster ausprobiert und neue Gewohnheiten aufgebaut. Das ist viel Arbeit, und sie verdient einen Blick zurück.',
-        'Hier siehst du deinen Verlauf Woche für Woche: wie viel der Zeit im Bett du geschlafen hast und wie lange.',
+        'Du hast wochenlang Tagebuch geführt, deine Zeiten umgestellt und neue Gewohnheiten ausprobiert, auch an Tagen, an denen du müde warst. Das war viel Arbeit. Nimm dir einen Moment, um zurückzuschauen.',
+        'Unten siehst du deinen Verlauf Woche für Woche: wie lange du geschlafen hast und wie viel von deiner Zeit im Bett das war.',
+        'Ein solcher Verlauf geht selten gerade nach oben. Gute und schlechtere Wochen wechseln sich ab.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Du bist schon weit gekommen.',
+            OwlLine(
+              'Schau mal, wie weit du schon gekommen bist. Du hast wochenlang Tagebuch geführt, deine Zeiten umgestellt und Neues ausprobiert. Und das oft an Tagen, an denen du müde warst. Das war viel Arbeit.',
+              mood: OwlMood.pleased,
+            ),
+          ),
+          TalkSection(
+            'Hier stehst du gerade.',
+            OwlLine(
+              'In deinen letzten {averagedNights} Nächten lag deine Schlafeffizienz im Schnitt bei {avgEfficiency}. So viel von deiner Zeit im Bett hast du also geschlafen. Wie sich das entwickelt hat, siehst du unten.',
+              mood: OwlMood.thinking,
+              fallback: OwlLine(
+                'Unten siehst du, wie sich deine Nächte entwickelt haben, sobald genug Einträge da sind. Dort steht, wie lange du geschlafen hast und wie viel von deiner Zeit im Bett das war.',
+                mood: OwlMood.thinking,
+              ),
+            ),
+          ),
+          TalkSection(
+            'Es geht selten gerade nach oben.',
+            OwlLine(
+              'Wundere dich nicht, wenn es dabei mal auf und mal ab geht. Das ist bei fast allen so. Und wenn sich bisher wenig getan hat, darfst du enttäuscht sein. Dann schauen wir, was dir als Nächstes helfen kann.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Hier siehst du, wie deine Nächte am Anfang waren und wie sie jetzt sind. Es ist normal, dass es dazwischen auf und ab geht.',
+        ),
+      ),
       owl: OwlLine(
-        'In deinen letzten {averagedNights} Nächten lag deine Schlafeffizienz im Schnitt bei {avgEfficiency}. Schau dir an, wie du dahin gekommen bist.',
+        'In deinen letzten {averagedNights} Nächten lag deine Schlafeffizienz im Schnitt bei {avgEfficiency}. Unten siehst du, wie sie sich entwickelt hat.',
         mood: OwlMood.pleased,
         fallback: OwlLine(
           'Schau dir an, wie sich deine Nächte über die Wochen entwickelt haben.',
@@ -56,48 +90,85 @@ const stayingOnTrackModule = KnowledgeModule(
         learningGoal:
             'Du siehst an deinen eigenen Daten, wie sich dein Schlaf über die Wochen entwickelt hat.',
         fallback:
-            'Für den Verlauf braucht es mindestens zwei Wochen mit je drei eingetragenen Nächten. Trag weiter ein, dann wird hier dein Weg sichtbar.',
+            'Für den Verlauf braucht es mindestens zwei Wochen mit je drei eingetragenen Nächten. Trag weiter ein, dann siehst du hier bald deine Wochen.',
       ),
     ),
     KnowledgeSlide(
-      title: 'Rückschläge gehören dazu',
+      title: 'Wenn es wieder schwerer wird',
       paragraphs: [
-        'Die Wirkung der KVT-I hält bei vielen über Monate und Jahre an. Trotzdem können in stressigen Zeiten wieder schlechte Nächte kommen: bei Krankheit, Sorgen, Schichtwechsel oder nach einer Reise.',
-        'Ein paar schlechte Nächte sind noch kein Rückfall. Wichtig ist, wie du darauf reagierst. Die alten Ausgleichsversuche – länger liegen, früher ins Bett, Nickerchen – können das Problem wieder festigen. Die Werkzeuge aus dem Kurs helfen dir, schneller zurückzufinden.',
+        // Quelle: van der Zweerde et al. 2019 (30 Studien, bis zwölf Monate).
+        'Die KVT-I wirkt bei vielen auch noch ein Jahr nach dem Ende. Mit der Zeit lässt die Wirkung aber etwas nach. Deshalb lohnt es sich, einen Plan für später zu haben.',
+        'In anstrengenden Zeiten kann der Schlaf wieder schlechter werden, zum Beispiel bei Krankheit, Stress, Sorgen oder nach einer Reise. Ein paar schlechte Nächte bedeuten nicht, dass alles umsonst war.',
+        'Pass dann vor allem auf die alten Gewohnheiten auf: früher ins Bett gehen, länger liegen bleiben, tagsüber schlafen. Sie schleichen sich leicht wieder ein und können die Schlafprobleme zurückbringen.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Schlechte Nächte können wiederkommen.',
+            OwlLine(
+              'Ich will dir nichts vormachen: Es werden wieder schlechte Nächte kommen. Wenn du krank bist, viel Stress hast oder nach einer Reise. Das passiert auch Menschen, die sonst wunderbar schlafen.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Was du gelernt hast, kannst du wieder nutzen.',
+            OwlLine(
+              'Aber es ist dann anders als am Anfang. Du weißt jetzt, was deinen Schlaf stört und was ihm hilft. In Studien ging es vielen auch ein Jahr nach so einem Training noch besser als vorher. Mit der Zeit lässt das etwas nach, deshalb machen wir heute einen Plan.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Pass auf die alten Gewohnheiten auf.',
+            OwlLine(
+              'Nach ein paar schlechten Nächten melden sich gern die alten Gewohnheiten. Früher ins Bett, länger liegen bleiben, am Nachmittag kurz hinlegen. Du weißt ja, wohin das führt. Je früher du das merkst, desto leichter kommst du wieder heraus.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Was tust du wann?',
+            OwlLine(
+              'Was du dann tust, hängt davon ab, wie lange es schon schwierig ist. Tipp dich unten durch die drei Stufen. Jonas, Helga und Mara zeigen dir, wie das aussehen kann.',
+              mood: OwlMood.curious,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Schlechte Nächte können wiederkommen. Dann machst du einfach wieder das, was dir jetzt geholfen hat. Und wenn es lange nicht besser wird, holst du dir Hilfe.',
+        ),
+      ),
       owl: OwlLine(
-        'Ein Rückschlag ist kein Neuanfang bei null. Du weißt jetzt, was hilft.',
+        'Du fängst dann nicht wieder von vorn an. Du weißt jetzt viel mehr über deinen Schlaf als zu Beginn.',
         mood: OwlMood.comforting,
       ),
       activity: TimelineActivity(
-        title: 'Wenn es wieder schwerer wird',
+        title: 'Was tue ich wann?',
         instruction: 'Tippe dich durch die Stufen.',
         learningGoal:
             'Du weißt, was du bei den ersten schlechten Nächten tust und wann du Hilfe suchst.',
-        hint: 'Je früher du reagierst, desto kleiner bleibt der Schritt zurück.',
+        hint: 'Überleg bei jeder Stufe, was du selbst zuerst tun würdest.',
         // TODO(fachlich): Zeitangaben der Stufen (einige Nächte, etwa zwei
         // Wochen, mehrere Wochen) prüfen.
         phases: [
           TimelinePhase(
             label: 'Einige schlechte Nächte',
             explanation:
-                'Ruhig bleiben und nicht ausgleichen: zur festen Zeit aufstehen, kein Nickerchen, erst bei Schläfrigkeit ins Bett.',
+                'Bleib bei deiner Aufstehzeit, geh erst ins Bett, wenn du schläfrig bist, und hol den Schlaf möglichst nicht am Tag nach. Oft gibt es sich dann von selbst.',
             example:
-                'Jonas schläft vor einer wichtigen Präsentation drei Nächte schlecht. Er steht trotzdem um 6:30 Uhr auf und geht abends erst müde ins Bett.',
+                'Jonas schläft vor einer wichtigen Präsentation drei Nächte schlecht. Er steht trotzdem um 6:30 Uhr auf und legt sich nachmittags nicht hin.',
           ),
           TimelinePhase(
             label: 'Etwa zwei Wochen schlechter',
             explanation:
-                'Wieder Tagebuch führen und das Schlaffenster für ein, zwei Wochen aufnehmen. Die Wochen-Check-ins helfen beim Anpassen.',
+                'Führ wieder jeden Tag Tagebuch und hol die Regeln hervor, die dir geholfen haben. Hast du mit einem Schlaffenster gearbeitet, kannst du es wieder aufnehmen. Die Wochen-Check-ins helfen dir beim Anpassen.',
             example:
-                'Helga schläft nach einer Grippe schlecht. Sie trägt wieder ein und setzt ihr Schlaffenster fort, sobald sie gesund ist.',
+                'Helga schläft nach einer Grippe schlecht. Solange sie krank ist, ruht sie sich aus. Danach trägt sie wieder ein und geht zurück zu ihren festen Zeiten.',
           ),
           TimelinePhase(
             label: 'Länger anhaltend oder sehr belastend',
             explanation:
-                'Sprich mit deiner Ärztin oder deinem Arzt. Eine KVT-I mit therapeutischer Begleitung kann dann der nächste Schritt sein.',
+                'Dann sprich mit deiner Ärztin oder deinem Arzt. Es gibt dieses Training auch mit therapeutischer Begleitung. Dort kann jemand gemeinsam mit dir schauen, was noch dahintersteckt.',
             example:
-                'Mara merkt nach mehreren Wochen, dass sie es allein nicht schafft. Sie bringt ihr Tagebuch in die Hausarztpraxis mit.',
+                'Mara merkt nach mehreren Wochen, dass sie allein nicht weiterkommt. Sie nimmt ihr Tagebuch mit in die Hausarztpraxis.',
           ),
         ],
       ),
@@ -105,11 +176,47 @@ const stayingOnTrackModule = KnowledgeModule(
     KnowledgeSlide(
       title: 'Deine Erste-Hilfe-Karte',
       paragraphs: [
-        'In einer schwierigen Phase fällt es schwer, sich zu erinnern, was hilft. Darum schreibst du es jetzt auf, solange es dir gut geht.',
-        'Deine Karte erscheint danach in der Kursübersicht. Du kannst sie jederzeit ansehen und ändern.',
+        'Wenn man müde und angespannt ist, fällt einem oft nicht ein, was beim letzten Mal geholfen hat. Deshalb schreibst du es jetzt auf.',
+        'Drei Dinge gehören auf die Karte: Woran merkst du, dass es wieder schwieriger wird? Was tust du dann als Erstes? Und wer oder was unterstützt dich dabei?',
+        'Du findest die Karte danach in der Kursübersicht und kannst sie jederzeit ändern. Sie bleibt auf deinem Gerät.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Schreib jetzt auf, was dir hilft.',
+            OwlLine(
+              'Wenn man müde und angespannt ist, fällt einem oft nicht ein, was beim letzten Mal geholfen hat. Deshalb schreiben wir es jetzt auf. Dann hast du es griffbereit, wenn du es brauchst.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Woran merkst du, dass es schwieriger wird?',
+            OwlLine(
+              'Überleg zuerst, woran du merken würdest, dass es wieder schwieriger wird. Bei Mara ist es der Blick auf die Uhr. Jonas legt sich am Wochenende wieder hin. Und bei dir?',
+              mood: OwlMood.curious,
+            ),
+          ),
+          TalkSection(
+            'Was tust du dann als Erstes?',
+            OwlLine(
+              'Dann schreibst du auf, was du als Erstes tust. Nimm das, was dir in den letzten Wochen am meisten geholfen hat. Zwei oder drei Schritte reichen, am besten so einfach, dass du sie auch müde schaffst.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Wer oder was unterstützt dich?',
+            OwlLine(
+              'Und zuletzt: Wer oder was tut dir gut, wenn es schwierig ist? Das kann ein Mensch sein, ein Spaziergang oder deine Hausarztpraxis. Du findest die Karte später in der Kursübersicht und kannst sie jederzeit ändern.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Schreib dir auf, was dir bei schlechten Nächten hilft. Dann musst du später nicht lange überlegen.',
+        ),
+      ),
       owl: OwlLine(
-        'Was du jetzt aufschreibst, ist ein Brief an dich selbst für schwierige Tage.',
+        'Stell dir vor, du liest die Karte nach einer schlechten Woche. Was würde dir dann helfen?',
         mood: OwlMood.encouraging,
       ),
       activity: NotesActivity(
@@ -129,17 +236,19 @@ const stayingOnTrackModule = KnowledgeModule(
       options: [
         QuizOption(
           text: 'Früher ins Bett gehen, um den Schlaf nachzuholen',
-          feedback: 'Das ist einer der alten Ausgleichsversuche. Er kann das Problem wieder festigen.',
+          feedback:
+              'Das ist eine der alten Gewohnheiten. Dann liegst du wahrscheinlich wieder länger wach.',
         ),
         QuizOption(
-          text: 'Ruhig bleiben, zur festen Zeit aufstehen und erst bei Schläfrigkeit ins Bett gehen',
-          feedback: 'Ein paar schlechte Nächte sind noch kein Rückfall.',
+          text: 'Zur festen Zeit aufstehen und erst schläfrig ins Bett gehen',
+          feedback: 'Oft gibt es sich dann nach einigen Nächten von selbst.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
         QuizOption(
           text: 'Den Kurs komplett von vorn beginnen',
-          feedback: 'Das ist nicht nötig. Du weißt, was hilft, und kannst gezielt einzelne Werkzeuge nutzen.',
+          feedback:
+              'Das brauchst du nicht. Nimm dir einfach die Regeln vor, die dir geholfen haben.',
         ),
       ],
     ),
@@ -148,17 +257,18 @@ const stayingOnTrackModule = KnowledgeModule(
       options: [
         QuizOption(
           text: 'Nach jeder schlechten Nacht',
-          feedback: 'Einzelne schlechte Nächte sind normal und brauchen keine ärztliche Hilfe.',
+          feedback: 'Einzelne schlechte Nächte hat fast jeder. Dafür brauchst du keine Hilfe.',
         ),
         QuizOption(
-          text: 'Wenn die Schlafprobleme länger anhalten oder dich sehr belasten',
-          feedback: 'Dann ist eine Begleitung durch Fachleute der nächste Schritt.',
+          text: 'Wenn es länger anhält oder dich sehr belastet',
+          feedback: 'Nimm dein Tagebuch mit. Es hilft deiner Ärztin oder deinem Arzt, sich ein Bild zu machen.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
         QuizOption(
-          text: 'Nie, die Werkzeuge aus dem Kurs reichen immer',
-          feedback: 'Die Werkzeuge helfen vielen, aber nicht in jeder Lage. Hilfe zu suchen ist ein guter Schritt.',
+          text: 'Nie, der Kurs muss reichen',
+          feedback:
+              'Der Kurs hilft vielen, aber nicht in jeder Lage. Du darfst dir jederzeit Unterstützung holen.',
         ),
       ],
     ),
@@ -166,18 +276,18 @@ const stayingOnTrackModule = KnowledgeModule(
       prompt: 'Wozu dient die Erste-Hilfe-Karte?',
       options: [
         QuizOption(
-          text: 'Sie erinnert dich in schwierigen Phasen an deine Warnzeichen und ersten Schritte',
-          feedback: 'Du schreibst sie, wenn es dir gut geht, für Tage, an denen es schwerer ist.',
+          text: 'Sie erinnert dich daran, was du in einer schwierigen Phase tun kannst',
+          feedback: 'So musst du nicht lange überlegen, wenn du müde und angespannt bist.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
         QuizOption(
           text: 'Sie ersetzt das Schlaftagebuch',
-          feedback: 'Das Tagebuch bleibt wichtig, gerade wenn es wieder schwerer wird.',
+          feedback: 'Das Tagebuch brauchst du weiterhin, gerade wenn es wieder schwieriger wird.',
         ),
         QuizOption(
           text: 'Sie wird an deine Ärztin oder deinen Arzt geschickt',
-          feedback: 'Die Karte bleibt auf deinem Gerät. Du entscheidest selbst, wem du sie zeigst.',
+          feedback: 'Sie bleibt auf deinem Gerät. Du entscheidest selbst, wem du sie zeigst.',
         ),
       ],
     ),
@@ -185,12 +295,13 @@ const stayingOnTrackModule = KnowledgeModule(
   dailyTask: DailyTask(
     title: 'Karte griffbereit machen',
     instruction:
-        'Lies deine Erste-Hilfe-Karte heute Abend noch einmal durch. Wenn du magst, mach einen Screenshot oder schreib sie auf einen Zettel.',
+        'Lies deine Erste-Hilfe-Karte heute noch einmal durch. Wenn du magst, schreib sie auf einen Zettel und leg ihn dorthin, wo du ihn leicht findest.',
   ),
   takeaways: [
-    'Ein paar schlechte Nächte sind kein Rückfall. Entscheidend ist, wie du reagierst.',
-    'Die alten Ausgleichsversuche können Schlafprobleme wieder festigen.',
-    'Deine Erste-Hilfe-Karte erinnert dich an Warnzeichen, erste Schritte und Unterstützung.',
+    'Ein paar schlechte Nächte bedeuten nicht, dass alles umsonst war.',
+    'Achte darauf, ob sich alte Gewohnheiten wie frühes Zubettgehen wieder einschleichen.',
+    'Auf deiner Erste-Hilfe-Karte steht, was du dann als Erstes tust.',
+    'Hält es länger an oder belastet es dich sehr, hol dir ärztliche Hilfe.',
   ],
-  sources: [vanStraten2018, awmf2025, riemann2023, edinger2021],
+  sources: [vanDerZweerde2019, awmf2025, edinger2021],
 );

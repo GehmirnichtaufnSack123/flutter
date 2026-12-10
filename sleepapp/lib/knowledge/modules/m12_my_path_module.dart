@@ -11,16 +11,16 @@ const finalQuizPassingScore = 6;
 const finalQuizQuestions = [
   KnowledgeQuestion(
     prompt:
-        'Lea lag 8 Stunden im Bett und hat davon 6 Stunden geschlafen. Wie hoch ist ihre Schlafeffizienz?',
+        'Helga lag 8 Stunden im Bett und hat davon 6 Stunden geschlafen. Wie hoch ist ihre Schlafeffizienz?',
     options: [
       QuizOption(text: '60 %', feedback: '6 geteilt durch 8 ergibt 75 %.'),
       QuizOption(
         text: '75 %',
-        feedback: 'Es ist die geschlafene Zeit geteilt durch die Zeit im Bett.',
+        feedback: 'Du teilst die geschlafene Zeit durch die Zeit im Bett.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
-      QuizOption(text: '133 %', feedback: 'Hier wurde andersherum gerechnet. Richtig ist 6 geteilt durch 8, also 75 %.'),
+      QuizOption(text: '133 %', feedback: 'Hier wurde andersherum gerechnet. 6 geteilt durch 8 ergibt 75 %.'),
     ],
   ),
   KnowledgeQuestion(
@@ -28,26 +28,26 @@ const finalQuizQuestions = [
     options: [
       QuizOption(
         text: 'Ein Nickerchen am Nachmittag',
-        feedback: 'Jedes Nickerchen baut Schlafdruck ab, der am Abend fehlt.',
+        feedback: 'Was du nachmittags schläfst, fehlt dir am Abend.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
       QuizOption(
         text: 'Zur festen Zeit aufstehen',
-        feedback: 'Eine feste Aufstehzeit hilft, Schlafdruck bis zum Abend aufzubauen.',
+        feedback: 'Damit hast du am Abend eher genug Schlafdruck.',
       ),
       QuizOption(
         text: 'Ein Spaziergang im Tageslicht',
-        feedback: 'Bewegung und Licht machen wacher, senken aber den Schlafdruck nicht.',
+        feedback: 'Davon wirst du etwas wacher, aber der Schlafdruck bleibt erhalten.',
       ),
     ],
   ),
   KnowledgeQuestion(
-    prompt: 'Wie wird dein Bettzeit-Ziel im Schlaffenster festgelegt?',
+    prompt: 'Wie wird das Bettzeit-Ziel im Schlaffenster festgelegt?',
     options: [
       QuizOption(
         text: 'Immer auf acht Stunden',
-        feedback: 'Das Ziel richtet sich nach deinem eigenen Schlaf, nicht nach einer festen Zahl.',
+        feedback: 'Es richtet sich nach deinem eigenen Schlaf. Eine feste Zahl für alle gibt es nicht.',
       ),
       QuizOption(
         text: 'Nach deiner durchschnittlichen Schlafdauer, aber nie unter 5 Stunden',
@@ -56,46 +56,46 @@ const finalQuizQuestions = [
         mood: OwlMood.pleased,
       ),
       QuizOption(
-        text: 'So kurz wie möglich, damit der Schlaf schneller dichter wird',
-        feedback: 'Zu kurz wäre nicht sicher. Darum liegt die Untergrenze bei 5 Stunden.',
+        text: 'So kurz wie möglich, dann wirkt es schneller',
+        feedback: 'Das wäre nicht sicher. Deshalb geht es nie unter 5 Stunden.',
       ),
     ],
   ),
   KnowledgeQuestion(
-    prompt: 'Du liegst nachts wach und bist nicht schläfrig. Was hilft?',
+    prompt: 'Du liegst nachts schon länger wach und bist nicht schläfrig. Was hilft?',
     options: [
       QuizOption(
-        text: 'Liegen bleiben und den Schlaf erzwingen',
-        feedback: 'Schlaf lässt sich nicht erzwingen. Wachliegen verknüpft das Bett mit Wachsein.',
+        text: 'Liegen bleiben und dich aufs Einschlafen konzentrieren',
+        feedback: 'Je mehr du dich anstrengst, desto wacher wirst du meist.',
       ),
       QuizOption(
-        text: 'Im Bett das Handy nehmen, bis du müde wirst',
-        feedback: 'Licht und Inhalte halten wach, und das Bett wird zum Ort für Bildschirm.',
+        text: 'Im Bett aufs Handy schauen, bis dir die Augen zufallen',
+        feedback: 'Damit übst du wieder, im Bett wach zu sein.',
       ),
       QuizOption(
-        text: 'Aufstehen, etwas Ruhiges tun und bei Schläfrigkeit zurück ins Bett',
-        feedback: 'So bleibt das Bett ein Ort für Schlaf.',
+        text: 'Aufstehen, etwas Ruhiges tun und erst schläfrig zurück ins Bett',
+        feedback: 'So verbindet dein Kopf das Bett nach und nach wieder mit Schlaf.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
     ],
   ),
   KnowledgeQuestion(
-    prompt: 'Du bist tagsüber so müde, dass dir beim Lesen die Augen zufallen. Was ist richtig?',
+    prompt: 'Dir fallen tagsüber beim Lesen die Augen zu. Was ist jetzt wichtig?',
     options: [
       QuizOption(
-        text: 'Nicht selbst Auto fahren und es im Check-in ansprechen',
-        feedback: 'Sicherheit geht vor, und die Bettzeit kann dann verlängert werden.',
+        text: 'Nicht selbst Auto fahren und es im Check-in angeben',
+        feedback: 'Sicherheit geht vor. Passiert es öfter, sprich auch mit deiner Ärztin oder deinem Arzt.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
       QuizOption(
         text: 'Mit viel Kaffee weitermachen wie bisher',
-        feedback: 'Koffein überdeckt Müdigkeit nur teilweise. Bei starker Müdigkeit ist Vorsicht wichtiger.',
+        feedback: 'Koffein kann eine Weile wacher machen, aber den Schlaf ersetzt es nicht.',
       ),
       QuizOption(
-        text: 'Das Schlaffenster sofort ganz abbrechen',
-        feedback: 'Meist reicht eine längere Bettzeit. Darüber entscheidest du im Check-in.',
+        text: 'Den ganzen Kurs abbrechen',
+        feedback: 'Das ist meist nicht nötig. Oft hilft es schon, mehr Zeit im Bett einzuplanen. Das geht im Check-in.',
       ),
     ],
   ),
@@ -104,36 +104,36 @@ const finalQuizQuestions = [
     options: [
       QuizOption(
         text: 'Zeit im Bett, um den Tag noch einmal durchzugehen',
-        feedback: 'Im Bett verknüpft sich das Grübeln mit dem Bett. Die Grübelzeit liegt früher am Abend.',
+        feedback: 'Im Bett würdest du damit das Grübeln üben. Die Grübelzeit liegt früher am Abend.',
       ),
       QuizOption(
-        text: 'Feste Zeit am frühen Abend, in der du Sorgen aufschreibst und nächste Schritte planst',
-        feedback: 'So bekommen Sorgen einen Platz außerhalb der Nacht.',
+        text: 'Feste Zeit am frühen Abend, in der du Sorgen und nächste Schritte aufschreibst',
+        feedback: 'So haben deine Sorgen schon Zeit bekommen, bevor du ins Bett gehst.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
       QuizOption(
         text: 'Die Zeit nachts, in der man wach liegt',
-        feedback: 'Nachts sollen Sorgen eher auf den Parkplatz und bis zur Grübelzeit warten.',
+        feedback: 'Nachts reicht ein Stichwort auf dem Zettel. Um den Rest kümmerst du dich am nächsten Tag.',
       ),
     ],
   ),
   KnowledgeQuestion(
-    prompt: 'Wie wirkt ein Glas Wein am Abend auf den Schlaf?',
+    prompt: 'Wie wirkt Alkohol am Abend auf den Schlaf?',
     options: [
       QuizOption(
-        text: 'Es macht den Schlaf insgesamt tiefer',
-        feedback: 'Zu Beginn vielleicht schläfriger, aber die zweite Nachthälfte wird oft unruhiger.',
+        text: 'Er macht den Schlaf insgesamt tiefer',
+        feedback: 'Müde macht er vielleicht. Der Schlaf danach wird aber oft unruhiger.',
       ),
       QuizOption(
-        text: 'Es erleichtert vielleicht das Einschlafen, stört aber die zweite Nachthälfte',
-        feedback: 'Als Einschlafhilfe taugt Alkohol nicht.',
+        text: 'Er kann müde machen, stört aber oft den Schlaf danach',
+        feedback: 'Deshalb ist Alkohol als Einschlafhilfe nicht geeignet.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
       QuizOption(
-        text: 'Es hat keinen Einfluss',
-        feedback: 'Doch, Alkohol verändert den Schlaf deutlich.',
+        text: 'Er hat keinen Einfluss',
+        feedback: 'Doch. Schon etwa zwei Getränke verkürzen den Traumschlaf.',
       ),
     ],
   ),
@@ -142,17 +142,17 @@ const finalQuizQuestions = [
     options: [
       QuizOption(
         text: 'Früher ins Bett gehen, um Schlaf nachzuholen',
-        feedback: 'Das ist ein alter Ausgleichsversuch und kann das Problem wieder festigen.',
+        feedback: 'Das ist eine der alten Gewohnheiten. Dann liegst du wahrscheinlich wieder länger wach.',
       ),
       QuizOption(
-        text: 'Ruhig bleiben, Aufstehzeit halten und auf die Erste-Hilfe-Karte schauen',
-        feedback: 'Ein paar schlechte Nächte sind noch kein Rückfall.',
+        text: 'Bei der Aufstehzeit bleiben und auf die Erste-Hilfe-Karte schauen',
+        feedback: 'Dort steht, was dir schon einmal geholfen hat.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
       QuizOption(
         text: 'Sofort ein Schlafmittel nehmen',
-        feedback: 'Über Schlafmittel entscheidest du mit deiner Ärztin oder deinem Arzt. Zuerst helfen die Werkzeuge aus dem Kurs.',
+        feedback: 'Darüber entscheidest du am besten mit deiner Ärztin oder deinem Arzt. Nach ein paar Nächten reicht meist das, was du im Kurs gelernt hast.',
       ),
     ],
   ),
@@ -160,22 +160,58 @@ const finalQuizQuestions = [
 
 /// M12 Mein Weg und Abschluss: vorher und jetzt, Rückblick auf die Ziele,
 /// Abschlussquiz mit Lernnachweis und wie es weitergeht.
-// Quellen: van Straten et al. 2018; AWMF S3 Insomnie 2025; Riemann et al.
-// 2023; Edinger et al. 2021.
+// Quellen: van der Zweerde et al. 2019 (Langzeitwirkung); AWMF S3 Insomnie
+// 2025; Riemann et al. 2023; Edinger et al. 2021.
 const myPathModule = KnowledgeModule(
   id: 'm12-my-path',
   title: 'Mein Weg und Abschluss',
-  subtitle: 'Was sich verändert hat – und wie es weitergeht',
-  estimatedMinutes: 15,
+  subtitle: 'Was sich verändert hat und wie es weitergeht',
+  estimatedMinutes: 16,
   slides: [
     KnowledgeSlide(
       title: 'Vorher und jetzt',
       paragraphs: [
         'Du bist am Ende des Kurses angekommen. Zeit für einen ehrlichen Vergleich: Wie sahen deine Nächte in der Ausgangswoche aus, und wie sehen sie jetzt aus?',
-        'Nicht jede Zahl muss sich verbessert haben. Schlaf verändert sich oft in kleinen Schritten, und manches zeigt sich erst nach dem Kurs.',
+        'Vielleicht siehst du eine deutliche Veränderung, vielleicht nur eine kleine. Auch eine einzelne schwierige Woche kann den Vergleich verschieben, wenn du zum Beispiel krank warst.',
+        'Und nicht alles steht in den Zahlen. Vielleicht ärgerst du dich nachts weniger als früher oder kommst besser durch müde Tage.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Du hast es bis zum Ende geschafft.',
+            OwlLine(
+              'Das ist unser letztes Modul. Du bist wirklich bis hierher drangeblieben, über viele Wochen und bestimmt auch durch ein paar schwierige Nächte. Darauf darfst du stolz sein.',
+              mood: OwlMood.pleased,
+            ),
+          ),
+          TalkSection(
+            'Wie waren deine Nächte damals, wie sind sie heute?',
+            OwlLine(
+              'Lass uns zusammen zurückschauen. Unten siehst du deine Ausgangswoche neben deinen letzten sieben Nächten. Schau erst einmal in Ruhe, ohne es gleich zu bewerten.',
+              mood: OwlMood.curious,
+            ),
+          ),
+          TalkSection(
+            'Vielleicht viel, vielleicht nur ein wenig.',
+            OwlLine(
+              'Bei manchen hat sich viel getan, bei anderen nur ein wenig. Und wenn du letzte Woche krank warst oder viel Stress hattest, sieht man das natürlich auch. Eine Woche erzählt nie die ganze Geschichte.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Was hat sich noch verändert?',
+            OwlLine(
+              'Manches steht auch gar nicht in den Zahlen. Vielleicht ärgerst du dich nachts nicht mehr so sehr. Oder du hast vor dem nächsten Tag weniger Angst. Fällt dir etwas ein, das heute anders ist?',
+              mood: OwlMood.thinking,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Wir vergleichen deine ersten Nächte mit deinen letzten. Freu dich über alles, was besser geworden ist, auch wenn es wenig ist.',
+        ),
+      ),
       owl: OwlLine(
-        'Was auch immer die Zahlen zeigen: Du hast über Wochen drangeblieben. Das ist schon viel.',
+        'Du bist über viele Wochen drangeblieben. Darauf darfst du stolz sein, egal, was die Zahlen zeigen.',
         mood: OwlMood.pleased,
       ),
       activity: DiaryInsightActivity(
@@ -191,11 +227,33 @@ const myPathModule = KnowledgeModule(
     KnowledgeSlide(
       title: 'Deine Ziele',
       paragraphs: [
-        'Am Anfang hast du dir Ziele gesetzt. Schau, wo du bei jedem heute stehst. Es gibt keine falsche Antwort.',
+        'In Modul 1 hast du dir Ziele ausgesucht. Schau jetzt, wie es heute bei jedem aussieht. Antworte so, wie es sich für dich anfühlt.',
+        'Ein Ziel muss nicht ganz erreicht sein, damit sich etwas gelohnt hat. Und wenn eines noch offen ist, kannst du nach dem Kurs daran weiterarbeiten.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Was hattest du dir vorgenommen?',
+            OwlLine(
+              'Weißt du noch, was du dir ganz am Anfang gewünscht hast? Leichter einschlafen zum Beispiel oder nachts weniger wach liegen. Deine Ziele von damals habe ich dir unten noch einmal hingelegt.',
+              mood: OwlMood.curious,
+            ),
+          ),
+          TalkSection(
+            'Antworte so, wie es sich für dich anfühlt.',
+            OwlLine(
+              'Geh sie der Reihe nach durch und sag mir, wie es heute aussieht. Du musst mir nichts beweisen. Wenn etwas noch nicht geklappt hat, ist das auch eine gute Antwort, denn dann wissen wir, wo du weitermachen kannst.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Schau dir deine Ziele vom Anfang an. Was klappt jetzt besser? Und was noch nicht?',
+        ),
+      ),
       owl: OwlLine(
-        'Auch ein Ziel, das noch offen ist, zeigt dir, woran du weiter arbeiten kannst.',
-        mood: OwlMood.encouraging,
+        'Antworte so, wie es sich für dich anfühlt. Auch „noch nicht“ ist eine gute Antwort.',
+        mood: OwlMood.comforting,
       ),
       activity: GoalsReviewActivity(
         title: 'Rückblick auf deine Ziele',
@@ -207,17 +265,17 @@ const myPathModule = KnowledgeModule(
           GoalAnswer(
             label: 'Schon besser',
             reply:
-                'Das freut mich sehr. Überleg kurz, was dabei am meisten geholfen hat. Genau das gehört auf deine Erste-Hilfe-Karte.',
+                'Das freut mich sehr. Überleg kurz, was dir dabei am meisten geholfen hat, und schreib es auf deine Erste-Hilfe-Karte.',
           ),
           GoalAnswer(
             label: 'Teilweise',
             reply:
-                'Ein Teilerfolg ist ein Erfolg. Viele merken die volle Wirkung erst in den Wochen nach dem Kurs, wenn sie dranbleiben.',
+                'Da hat sich also schon etwas bewegt. Bleib bei dem, was dir bisher geholfen hat, und schau in ein paar Wochen noch einmal hin.',
           ),
           GoalAnswer(
             label: 'Noch nicht',
             reply:
-                'Danke für deine Ehrlichkeit. Das ist kein Scheitern. Bleib bei den Werkzeugen, die dir am ehesten liegen, und sprich mit deiner Ärztin oder deinem Arzt, wenn es dich weiter belastet.',
+                'Danke, dass du das so ehrlich sagst. Das ist bestimmt enttäuschend nach all der Mühe. Wenn es dich weiter belastet, sprich mit deiner Ärztin oder deinem Arzt. Du musst das nicht allein lösen.',
           ),
         ],
       ),
@@ -225,11 +283,32 @@ const myPathModule = KnowledgeModule(
     KnowledgeSlide(
       title: 'Abschlussquiz',
       paragraphs: [
-        'Zum Schluss ein kurzes Quiz über den ganzen Kurs. Es ist keine Prüfung: Nach jeder Antwort siehst du eine Erklärung, und du kannst es so oft wiederholen, wie du magst.',
-        'Ab $finalQuizPassingScore von 8 richtigen Antworten bekommst du einen persönlichen Lernnachweis. Er erscheint auch in der Kursübersicht.',
+        'Zum Schluss gibt es ein kurzes Quiz über den ganzen Kurs, mit acht Fragen. Nach jeder Antwort siehst du gleich eine Erklärung. Du kannst es so oft wiederholen, wie du magst.',
+        'Ab $finalQuizPassingScore von 8 richtigen Antworten bekommst du einen persönlichen Lernnachweis. Er erscheint auch in der Kursübersicht. Den Kurs schließt du auch ohne ihn ab.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Acht Fragen über den ganzen Kurs.',
+            OwlLine(
+              'Hast du Lust auf ein kleines Quiz? Es sind acht Fragen quer durch den Kurs. Du wirst staunen, wie viel du inzwischen weißt.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Du kannst es so oft machen, wie du magst.',
+            OwlLine(
+              'Lass dir Zeit. Wenn du mal danebenliegst, steht bei der Antwort, warum. Ab sechs richtigen Antworten bekommst du einen Lernnachweis. Den Kurs schließt du aber auch ohne ihn ab.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Beantworte die acht Fragen, so gut du kannst. Du kannst nichts falsch machen und es jederzeit noch einmal versuchen.',
+        ),
+      ),
       owl: OwlLine(
-        'Lass dir Zeit. Die Erklärungen sind genauso wichtig wie die Antworten.',
+        'Lass dir Zeit. Wenn du mal danebenliegst, steht bei der Antwort, warum.',
         mood: OwlMood.encouraging,
       ),
       activity: FinalQuizActivity(
@@ -237,7 +316,7 @@ const myPathModule = KnowledgeModule(
         instruction: 'Beantworte alle Fragen und tippe dann auf „Auswerten“.',
         learningGoal:
             'Du kannst die wichtigsten Werkzeuge aus dem Kurs benennen und anwenden.',
-        hint: 'Wenn du unsicher bist: Denk an Schlafdruck, Bett nur zum Schlafen und Sicherheit zuerst.',
+        hint: 'Wenn du unsicher bist, denk daran, was Mara, Jonas oder Helga in der Lage getan haben.',
         questions: finalQuizQuestions,
         passingScore: finalQuizPassingScore,
       ),
@@ -245,21 +324,64 @@ const myPathModule = KnowledgeModule(
     KnowledgeSlide(
       title: 'Wie es weitergeht',
       paragraphs: [
-        'Der Kurs endet, die Werkzeuge bleiben. Halte deine Aufstehzeit, geh erst bei Schläfrigkeit ins Bett und nutz die Wochen-Check-ins, solange dein Schlaffenster läuft. So kann dein Bettzeit-Ziel weiter wachsen, bis es zu dir passt.',
-        'Das Tagebuch kannst du weiterführen oder pausieren. In schwierigen Phasen hilft es, wieder einzutragen.',
-        'Wenn deine Schlafprobleme anhalten oder dich stark belasten, sprich mit deiner Ärztin oder deinem Arzt. Eine KVT-I mit therapeutischer Begleitung ist dann ein guter nächster Schritt, und dein Tagebuch ist dafür eine wertvolle Grundlage.',
+        'Der Kurs ist zu Ende, aber das meiste davon kannst du behalten: deine feste Aufstehzeit, erst schläfrig ins Bett zu gehen und aufzustehen, wenn du lange wach liegst.',
+        'Läuft dein Schlaffenster noch, dann mach die Wochen-Check-ins weiter. Dort entscheidest du, ob dein Bettzeit-Ziel wachsen darf, bis es zu dir passt.',
+        'Das Tagebuch kannst du weiterführen oder pausieren. Wird der Schlaf wieder schlechter, fang einfach wieder damit an.',
+        // Quelle: AWMF 2025 (KVT-I als erste Behandlung, auch mit Begleitung).
+        'Hat sich bei dir wenig verändert, oder belastet dich dein Schlaf weiterhin stark? Dann sprich mit deiner Ärztin oder deinem Arzt. Eine KVT-I mit therapeutischer Begleitung kann der nächste Schritt sein. Nimm dein Tagebuch dorthin mit.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Das Wichtigste kannst du behalten.',
+            OwlLine(
+              'Der Kurs ist jetzt zu Ende, aber was du gelernt hast, bleibt dir. Vor allem drei Dinge: zur festen Zeit aufstehen, erst schläfrig ins Bett gehen und nachts aufstehen, wenn du lange wach liegst.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Jonas, Mara und Helga machen auch weiter.',
+            OwlLine(
+              'Jonas steht auch am Wochenende um halb sieben auf und hat inzwischen eine Dreiviertelstunde mehr Bettzeit. Mara hat ihre Grübelzeit am Küchentisch. Und Helga hat ihre Erste-Hilfe-Karte an den Kühlschrank gehängt.',
+              mood: OwlMood.pleased,
+            ),
+          ),
+          TalkSection(
+            'Die Check-ins bleiben für dich da.',
+            OwlLine(
+              'Wenn dein Schlaffenster noch läuft, mach die Wochen-Check-ins ruhig weiter. Dort entscheidest du, ob du wieder länger im Bett bleiben kannst. Das Tagebuch darfst du auch mal pausieren. Es wartet auf dich.',
+            ),
+          ),
+          TalkSection(
+            'Noch nicht besser? Dann hol dir Unterstützung.',
+            OwlLine(
+              'Und wenn sich bei dir wenig verändert hat, gib dir bitte nicht die Schuld. Dieses Training hilft vielen, aber nicht allen. Sprich mit deiner Ärztin oder deinem Arzt und nimm dein Tagebuch mit. Damit habt ihr schon eine gute Grundlage.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Danke, dass ich dich begleiten durfte.',
+            OwlLine(
+              'Ich habe dich gern begleitet. Wenn du mal nachschauen möchtest, wie etwas ging, findest du alle Module weiter hier. Und mich natürlich auch. Ich wünsche dir viele ruhige Nächte.',
+              mood: OwlMood.pleased,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Mach mit dem weiter, was dir geholfen hat. Wird es wieder schwieriger, schau auf deine Karte. Und wenn es nicht besser wird, hol dir Hilfe.',
+        ),
+      ),
       owl: OwlLine(
-        'Es war schön, dich zu begleiten. Ich bin weiter da, wenn du einen Check-in machen magst.',
+        'Ich habe dich gern begleitet. Alle Module bleiben für dich offen, und ich wünsche dir viele ruhige Nächte.',
         mood: OwlMood.pleased,
       ),
       example: KnowledgeExample(
         situation:
-            'Jonas, Mara und Helga sind am Ende des Kurses angekommen. Jede und jeder hat etwas anderes mitgenommen.',
+            'Auch Jonas, Mara und Helga sind am Ende des Kurses angekommen. Alle drei machen mit etwas anderem weiter.',
         solutionSteps: [
-          'Jonas hält seine Aufstehzeit auch am Wochenende und hat sein Bettzeit-Ziel auf 6 Stunden 45 Minuten verlängert.',
-          'Mara nutzt die Grübelzeit um 18:30 Uhr. Nachts parkt sie Gedanken, statt ihnen zu folgen.',
-          'Helga geht später ins Bett, trinkt ihren Kaffee mittags und hat ihre Erste-Hilfe-Karte an den Kühlschrank geheftet.',
+          'Jonas steht auch am Wochenende um 6:30 Uhr auf. Sein Bettzeit-Ziel ist von 6 Stunden auf 6 Stunden 45 Minuten gewachsen.',
+          'Mara hat jeden Abend um 18:30 Uhr ihre Grübelzeit. Fällt ihr nachts etwas ein, notiert sie ein Stichwort.',
+          'Helga trinkt ihren Kaffee am Vormittag und hat ihre Erste-Hilfe-Karte an den Kühlschrank gehängt.',
         ],
       ),
     ),
@@ -270,36 +392,36 @@ const myPathModule = KnowledgeModule(
       options: [
         QuizOption(
           text: 'Es endet automatisch mit dem Kurs',
-          feedback: 'Das Schlaffenster läuft, bis du es selbst pausierst oder änderst.',
+          feedback: 'Es läuft weiter, bis du es selbst pausierst oder änderst.',
         ),
         QuizOption(
-          text: 'In den Wochen-Check-ins entscheidest du weiter, ob es wachsen darf',
-          feedback: 'So kann es weiter wachsen, bis es zu dir passt.',
+          text: 'In den Wochen-Check-ins entscheidest du, ob es wachsen darf',
+          feedback: 'So kann deine Bettzeit länger werden, bis sie zu dir passt.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
         QuizOption(
           text: 'SleepAI verlängert es selbstständig',
-          feedback: 'SleepAI ändert dein Bettzeit-Ziel nie von selbst. Du entscheidest.',
+          feedback: 'SleepAI ändert dein Bettzeit-Ziel nie von selbst. Das entscheidest immer du.',
         ),
       ],
     ),
     KnowledgeQuestion(
-      prompt: 'Ein Ziel aus dem Kursbeginn ist noch nicht erreicht. Was heißt das?',
+      prompt: 'Ein Ziel aus dem Kursbeginn ist noch nicht erreicht. Was machst du?',
       options: [
         QuizOption(
-          text: 'Der Kurs ist gescheitert',
-          feedback: 'Viele merken die volle Wirkung erst nach dem Kurs. Ein offenes Ziel zeigt, woran du weiter arbeiten kannst.',
+          text: 'Aufgeben, der Kurs hat nichts gebracht',
+          feedback: 'Du kannst auch nach dem Kurs daran weiterarbeiten. Und du musst es nicht allein tun.',
         ),
         QuizOption(
-          text: 'Es zeigt, woran du weiter arbeiten kannst – und wann Hilfe sinnvoll ist',
-          feedback: 'Bleib dran, und hol dir Unterstützung, wenn es dich weiter belastet.',
+          text: 'Weitermachen und Hilfe holen, wenn es dich belastet',
+          feedback: 'Dein Tagebuch ist dafür eine gute Grundlage.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
         QuizOption(
-          text: 'Du solltest das Ziel einfach vergessen',
-          feedback: 'Dein Ziel war dir wichtig. Es lohnt sich, es im Blick zu behalten.',
+          text: 'Das Ziel vergessen',
+          feedback: 'Es war dir am Anfang wichtig. Vielleicht schaust du in ein paar Wochen noch einmal darauf.',
         ),
       ],
     ),
@@ -308,17 +430,17 @@ const myPathModule = KnowledgeModule(
       options: [
         QuizOption(
           text: 'Als persönliche Erinnerung an das, was du gelernt hast',
-          feedback: 'Er ist kein Therapie- oder Qualifikationsnachweis.',
+          feedback: 'Er ist kein Nachweis über eine Therapie oder eine Qualifikation.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
         QuizOption(
           text: 'Als Nachweis einer abgeschlossenen Therapie',
-          feedback: 'Der Kurs ersetzt keine Therapie. Der Nachweis ist eine persönliche Erinnerung.',
+          feedback: 'Der Kurs ersetzt keine Therapie. Der Lernnachweis ist nur für dich.',
         ),
         QuizOption(
           text: 'Als Voraussetzung für die Wochen-Check-ins',
-          feedback: 'Die Check-ins stehen dir unabhängig vom Quiz offen.',
+          feedback: 'Die Check-ins kannst du auch ohne Quiz machen.',
         ),
       ],
     ),
@@ -326,12 +448,13 @@ const myPathModule = KnowledgeModule(
   dailyTask: DailyTask(
     title: 'Dein nächster Schritt',
     instruction:
-        'Such dir ein Werkzeug aus dem Kurs aus, das du in den nächsten vier Wochen beibehalten willst, und schreib es auf deine Erste-Hilfe-Karte.',
+        'Such dir eine Sache aus dem Kurs aus, bei der du in den nächsten vier Wochen bleiben willst, und schreib sie auf deine Erste-Hilfe-Karte.',
   ),
   takeaways: [
-    'Veränderungen im Schlaf kommen oft in kleinen Schritten, auch nach dem Kurs.',
-    'Aufstehzeit, Schläfrigkeit als Signal und die Check-ins bleiben deine wichtigsten Werkzeuge.',
-    'Wenn Schlafprobleme anhalten oder stark belasten, ist ärztliche Hilfe ein guter nächster Schritt.',
+    'Deine feste Aufstehzeit und erst schläfrig ins Bett zu gehen bleiben das Wichtigste.',
+    'In den Wochen-Check-ins kannst du dein Bettzeit-Ziel weiter anpassen.',
+    'Wird der Schlaf wieder schlechter, schau auf deine Erste-Hilfe-Karte.',
+    'Hat sich wenig verändert oder belastet es dich stark, hol dir ärztliche Hilfe.',
   ],
-  sources: [vanStraten2018, awmf2025, riemann2023, edinger2021],
+  sources: [vanDerZweerde2019, awmf2025, riemann2023, edinger2021],
 );

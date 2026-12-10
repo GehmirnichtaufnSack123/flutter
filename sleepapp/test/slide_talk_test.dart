@@ -15,6 +15,9 @@ import 'package:schlaf_tracker/knowledge/modules/m6_bed_and_sleep_module.dart';
 import 'package:schlaf_tracker/knowledge/modules/m7_difficult_days_module.dart';
 import 'package:schlaf_tracker/knowledge/modules/m8_thoughts_module.dart';
 import 'package:schlaf_tracker/knowledge/modules/m9_wind_down_module.dart';
+import 'package:schlaf_tracker/knowledge/modules/m10_habits_module.dart';
+import 'package:schlaf_tracker/knowledge/modules/m11_staying_on_track_module.dart';
+import 'package:schlaf_tracker/knowledge/modules/m12_my_path_module.dart';
 import 'package:schlaf_tracker/knowledge/owl_voice.dart';
 import 'package:schlaf_tracker/knowledge/talk_player.dart';
 
@@ -267,6 +270,9 @@ void main() {
     difficultDaysModule,
     thoughtsModule,
     windDownModule,
+    habitsModule,
+    stayingOnTrackModule,
+    myPathModule,
   ]) {
     test('Sprechtexte in „${module.title}“: kurz, ohne Klammern und Abkürzungen', () {
       for (final slide in module.slides) {

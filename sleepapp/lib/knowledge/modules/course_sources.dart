@@ -107,12 +107,6 @@ const stutz2019 = KnowledgeSource(
   url: 'https://doi.org/10.1007/s40279-018-1015-0',
 );
 
-const vanStraten2018 = KnowledgeSource(
-  citation:
-      'van Straten et al. (2018): Cognitive and behavioral therapies in the treatment of insomnia: a meta-analysis. Sleep Med Rev 38, 3–16.',
-  url: 'https://doi.org/10.1016/j.smrv.2017.02.001',
-);
-
 const reynerHorne1997 = KnowledgeSource(
   citation:
       'Reyner & Horne (1997): Suppression of sleepiness in drivers: combination of caffeine with a short nap. Psychophysiology 34(6), 721–725.',
@@ -129,4 +123,34 @@ const shen2006 = KnowledgeSource(
   citation:
       'Shen, Barbera & Shapiro (2006): Distinguishing sleepiness and fatigue: focus on definition and measurement. Sleep Med Rev 10(1), 63–76.',
   url: 'https://doi.org/10.1016/j.smrv.2005.05.004',
+);
+
+const gardinerCaffeine2023 = KnowledgeSource(
+  citation:
+      'Gardiner et al. (2023): The effect of caffeine on subsequent sleep: A systematic review and meta-analysis. Sleep Med Rev 69, 101764.',
+  url: 'https://doi.org/10.1016/j.smrv.2023.101764',
+);
+
+const gardinerAlcohol2025 = KnowledgeSource(
+  citation:
+      'Gardiner et al. (2025): The effect of alcohol on subsequent sleep in healthy adults: A systematic review and meta-analysis. Sleep Med Rev 80, 102030.',
+  url: 'https://doi.org/10.1016/j.smrv.2024.102030',
+);
+
+const vanDerZweerde2019 = KnowledgeSource(
+  citation:
+      'van der Zweerde et al. (2019): Cognitive behavioral therapy for insomnia: A meta-analysis of long-term effects in controlled studies. Sleep Med Rev 48, 101208.',
+  url: 'https://doi.org/10.1016/j.smrv.2019.08.002',
+);
+
+const agesCaffeine = KnowledgeSource(
+  citation:
+      'AGES, Österreichische Agentur für Gesundheit und Ernährungssicherheit: Koffein (Halbwertszeit).',
+  url: 'https://www.ages.at/mensch/ernaehrung-lebensmittel/rueckstaende-kontaminanten-von-a-bis-z/koffein',
+);
+
+const bfrCaffeine = KnowledgeSource(
+  citation:
+      'Bundesinstitut für Risikobewertung (BfR): Fragen und Antworten zu Koffein und koffeinhaltigen Lebensmitteln, einschließlich Energy Drinks.',
+  url: 'https://www.bfr.bund.de/fragen-und-antworten/thema/fragen-und-antworten-zu-koffein-und-koffeinhaltigen-lebensmitteln-einschliesslich-energy-drinks/',
 );
