@@ -308,7 +308,9 @@ class _Explanation extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                chosen.explanation,
+                research == null
+                    ? 'Genau. ${chosen.explanation}'
+                    : chosen.explanation,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: palette.text,
                   height: 1.5,
@@ -317,7 +319,7 @@ class _Explanation extends StatelessWidget {
               if (research != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Die Forschung sieht das so:',
+                  'Richtig ist: „${research.text}“',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: palette.textMuted,
                     fontWeight: FontWeight.w700,

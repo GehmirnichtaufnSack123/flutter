@@ -15,6 +15,7 @@ import 'package:schlaf_tracker/knowledge/knowledge_model.dart';
 import 'package:schlaf_tracker/knowledge/modules/m5_sleep_window_module.dart';
 import 'package:schlaf_tracker/knowledge/owl_voice.dart';
 import 'package:schlaf_tracker/main.dart';
+import 'package:schlaf_tracker/knowledge/safety_texts.dart';
 import 'package:schlaf_tracker/sleep_entry.dart';
 import 'package:schlaf_tracker/sleep_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,7 +24,7 @@ final _now = DateTime(2026, 12, 20, 9, 30);
 
 class _FakeVoice extends OwlVoice {
   @override
-  Future<void> speak(String text) async {}
+  Future<void> speak(String text, {List<String>? parts}) async {}
 
   @override
   Future<void> stop() async {}
@@ -274,6 +275,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(sleepWindowSafetyItems.last.reason), findsOneWidget);
+      // Auch der Weg ohne Schlaffenster braucht Vorsicht.
+      expect(find.textContaining(getUpRuleCaution), findsOneWidget);
       expect(find.text('Weiter zur Aufstehzeit'), findsNothing);
 
       await _tapText(tester, 'Ohne Schlaffenster weitermachen');
@@ -437,7 +440,7 @@ void main() {
     expect(controller.progress.checkIns.single.userStarted, isTrue);
   });
 
-  testWidgets('der Tracker zeigt das Ziel aus dem Kurs und kann pausieren', (
+  testWidgets('das Schlaftagebuch zeigt das Ziel aus dem Kurs und kann pausieren', (
     tester,
   ) async {
     final controller = await _controller(

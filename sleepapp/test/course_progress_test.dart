@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlaf_tracker/knowledge/course/course_progress.dart';
 import 'package:schlaf_tracker/knowledge/course/course_store.dart';
+import 'package:schlaf_tracker/knowledge/knowledge_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final now = DateTime(2026, 12, 20, 9, 30);
@@ -27,6 +28,10 @@ void main() {
         ),
         goals: const ['schneller einschlafen'],
         nightTypes: const ['grübeln'],
+        intake: const {
+          ProfileKind.since: ['years'],
+          ProfileKind.diaryFocus: ['stayingAsleep'],
+        },
         readAloud: true,
         certificateDate: DateTime(2026, 11, 1),
         latestQuizScore: 7,
@@ -37,6 +42,7 @@ void main() {
       );
 
       expect(restored.toJson(), progress.toJson());
+      expect(restored.profile(ProfileKind.since), ['years']);
       expect(restored.latestCompletion(['checkin-weekly']), DateTime(2026, 12, 15));
     });
 

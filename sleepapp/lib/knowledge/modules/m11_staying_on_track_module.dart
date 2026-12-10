@@ -133,7 +133,7 @@ const stayingOnTrackModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Ruhig bleiben, zur festen Zeit aufstehen und erst bei Schläfrigkeit ins Bett gehen',
-          feedback: 'Genau. Ein paar schlechte Nächte sind noch kein Rückfall.',
+          feedback: 'Ein paar schlechte Nächte sind noch kein Rückfall.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -152,7 +152,7 @@ const stayingOnTrackModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Wenn die Schlafprobleme länger anhalten oder dich sehr belasten',
-          feedback: 'Genau. Dann ist eine Begleitung durch Fachleute der nächste Schritt.',
+          feedback: 'Dann ist eine Begleitung durch Fachleute der nächste Schritt.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -167,7 +167,7 @@ const stayingOnTrackModule = KnowledgeModule(
       options: [
         QuizOption(
           text: 'Sie erinnert dich in schwierigen Phasen an deine Warnzeichen und ersten Schritte',
-          feedback: 'Genau. Du schreibst sie, wenn es dir gut geht, für Tage, an denen es schwerer ist.',
+          feedback: 'Du schreibst sie, wenn es dir gut geht, für Tage, an denen es schwerer ist.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

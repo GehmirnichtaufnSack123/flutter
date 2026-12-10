@@ -4,7 +4,7 @@ import 'course_sources.dart';
 /// M7 Durch schwierige Tage: Müdigkeit in den ersten Wochen, der Morgen
 /// nach einer schlechten Nacht und Sicherheit bei Müdigkeit.
 // Quellen: Kyle et al. 2014 (Tagesmüdigkeit und Vigilanz unter
-// Schlafrestriktion); AWMF S3 Insomnie 2025; Edinger et al. 2021;
+// Bettzeitrestriktion); AWMF S3 Insomnie 2025; Edinger et al. 2021;
 // Riemann et al. 2023.
 const difficultDaysModule = KnowledgeModule(
   id: 'm7-difficult-days',
@@ -140,7 +140,7 @@ const difficultDaysModule = KnowledgeModule(
       title: 'Sicherheit geht vor',
       paragraphs: [
         // Quelle: Kyle et al. 2014: messbar verringerte Vigilanz in den ersten
-        // Wochen der Schlafrestriktion.
+        // Wochen der Bettzeitrestriktion.
         'In den ersten Wochen im Schlaffenster kann die Aufmerksamkeit messbar nachlassen. Das betrifft vor allem Situationen, in denen ein kurzer Aussetzer gefährlich wird: Autofahren, Arbeiten an Maschinen, Arbeiten in der Höhe.',
         'Wenn du sehr müde bist, fahr nicht selbst. Nimm öffentliche Verkehrsmittel, lass dich fahren oder verschieb die Fahrt. Kaffee und ein offenes Fenster ersetzen keinen Schlaf.',
         // TODO(fachlich): Formulierung zu „ungewollt einnicken“ und ärztlicher
@@ -218,7 +218,7 @@ const difficultDaysModule = KnowledgeModule(
         QuizOption(
           text: 'Zur festen Zeit aufstehen und den Tag möglichst normal gestalten',
           feedback:
-              'Genau. So hilft der Schlafdruck am Abend beim Einschlafen.',
+              'So hilft der Schlafdruck am Abend beim Einschlafen.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -239,7 +239,7 @@ const difficultDaysModule = KnowledgeModule(
         QuizOption(
           text: 'Nicht selbst fahren und es im nächsten Check-in ansprechen',
           feedback:
-              'Genau. Sicherheit geht vor, und ungewolltes Einnicken ist ein Grund, die Bettzeit zu verlängern.',
+              'Sicherheit geht vor, und ungewolltes Einnicken ist ein Grund, die Bettzeit zu verlängern.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -259,7 +259,7 @@ const difficultDaysModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Schlechte Nächte gehören dazu, entscheidend ist der Wochenschnitt',
-          feedback: 'Genau. Darum schauen die Check-ins auf sieben Nächte zusammen.',
+          feedback: 'Darum schauen die Check-ins auf sieben Nächte zusammen.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

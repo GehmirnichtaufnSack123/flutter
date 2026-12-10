@@ -6,6 +6,8 @@ import 'package:schlaf_tracker/knowledge/course/course_controller.dart';
 import 'package:schlaf_tracker/knowledge/course/course_page.dart';
 import 'package:schlaf_tracker/knowledge/course/course_progress.dart';
 import 'package:schlaf_tracker/knowledge/course/course_store.dart';
+import 'package:schlaf_tracker/knowledge/knowledge_model.dart';
+import 'package:schlaf_tracker/knowledge/course/sleep_focus.dart';
 import 'package:schlaf_tracker/sleep_entry.dart';
 import 'package:schlaf_tracker/sleep_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,6 +119,23 @@ void main() {
     expect(_button('Starten'), findsNWidgets(2));
     await tester.scrollUntilVisible(find.text('KURZ-CHECK-IN'), 200);
     expect(find.textContaining('Öffnet sich nach'), findsWidgets);
+  });
+
+  testWidgets('Schwerpunkt hebt Module hervor und sperrt nichts', (tester) async {
+    await tester.runAsync(
+      () => CourseStore().save(
+        const CourseProgress().withProfile(
+          ProfileKind.nightTypes,
+          ['racing-thoughts'],
+        ),
+      ),
+    );
+    await tester.binding.setSurfaceSize(const Size(500, 5000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _pumpCourse(tester);
+
+    expect(find.textContaining('Für dich wichtig'), findsNWidgets(SleepFocus.thoughts.stepIds.length));
+    expect(_button('Starten'), findsNWidgets(2));
   });
 
   testWidgets('ein Modul lässt sich bis zum Abschluss durchgehen und wiederholen', (

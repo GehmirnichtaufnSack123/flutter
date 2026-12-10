@@ -8,7 +8,7 @@ import 'course_sources.dart';
 const whyItPersistsModule = KnowledgeModule(
   id: 'm4-why-it-persists',
   title: 'Warum Schlafprobleme bleiben',
-  subtitle: 'Was Schlafprobleme in Gang hält – und wo du ansetzen kannst',
+  subtitle: 'Was schlechten Schlaf am Laufen hält und wo du ansetzen kannst',
   estimatedMinutes: 14,
   slides: [
     KnowledgeSlide(
@@ -18,12 +18,51 @@ const whyItPersistsModule = KnowledgeModule(
         'Das 3-P-Modell unterscheidet drei Arten von Gründen. Veranlagung: was dich empfindlicher macht, zum Beispiel eine Neigung zum Grübeln. Auslöser: was die Schlafprobleme in Gang gebracht hat, etwa Stress im Job oder ein Verlust. Aufrechterhaltung: was sie heute am Laufen hält.',
         'Der dritte Teil ist der wichtigste für dich. Der Auslöser ist oft längst vorbei, doch die Gewohnheiten, mit denen man schlechten Schlaf ausgleichen wollte, sind geblieben.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Warum bleibt schlechter Schlaf manchmal?',
+            OwlLine(
+              'Ein paar schlechte Nächte kennt fast jeder, vor einer Prüfung zum Beispiel oder nach einem Streit. Meistens gibt sich das wieder. Aber warum bleibt es bei manchen über Monate? Dabei hilft ein Modell, das drei Arten von Gründen unterscheidet.',
+              mood: OwlMood.curious,
+            ),
+          ),
+          TalkSection(
+            'Veranlagung: was dich empfindlicher macht.',
+            OwlLine(
+              'Das Erste ist die Veranlagung. Manche Menschen grübeln zum Beispiel schon immer viel, oder sie schlafen von jeher leicht. Das macht empfindlicher. Für sich allein führt es aber meist noch nicht zu Schlafproblemen.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Auslöser: womit es angefangen hat.',
+            OwlLine(
+              'Das Zweite ist der Auslöser, also das, womit es angefangen hat. Das kann Stress bei der Arbeit sein, eine Krankheit, ein Baby oder ein Verlust. Überleg mal kurz: Was war bei dir los, als es mit dem Schlaf schwierig wurde?',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Aufrechterhaltung: was es heute am Laufen hält.',
+            OwlLine(
+              'Das Dritte hält die Schlafprobleme heute am Laufen. Oft ist der Auslöser längst vorbei. Geblieben sind Gewohnheiten, mit denen man den schlechten Schlaf ausgleichen wollte, zum Beispiel früher ins Bett zu gehen. Für dich ist das der wichtigste Teil, denn daran kannst du etwas ändern.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Was spielt bei Jonas und Helga mit?',
+            OwlLine(
+              'Schau dir gleich an, was bei Jonas und Helga mitspielt. Helga ist 67, und ihr Mann ist vor einem Jahr gestorben. Frag dich jedes Mal: War das schon immer so? Hat es damit angefangen? Oder passiert es heute noch?',
+              mood: OwlMood.curious,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Stell dir ein Feuer vor. Die Veranlagung ist trockenes Holz, der Auslöser ist der Funke, und manche Gewohnheiten legen immer wieder Holz nach. Den Funken kannst du nicht zurücknehmen. Aber nachlegen musst du nicht mehr.',
+        ),
+      ),
       owl: OwlLine(
         'Auslöser kann man oft nicht ändern. Was Schlafprobleme heute am Laufen hält, dagegen schon.',
         mood: OwlMood.encouraging,
-        simpler: OwlLine(
-          'Es gibt drei Arten von Gründen. Bei dem dritten, den heutigen Gewohnheiten, kannst du selbst etwas tun.',
-        ),
       ),
       activity: CategorizeActivity(
         title: 'Veranlagung, Auslöser oder Aufrechterhaltung?',
@@ -77,9 +116,38 @@ const whyItPersistsModule = KnowledgeModule(
     KnowledgeSlide(
       title: 'Dein persönliches Modell',
       paragraphs: [
-        'Jetzt geht es um dich. Viele Gewohnheiten, die Schlafprobleme am Laufen halten, sind gut gemeint: Man will Schlaf nachholen, sich schonen oder sich Sorgen machen, um vorbereitet zu sein.',
+        'Jetzt geht es um dich. Viele Gewohnheiten, die Schlafprobleme am Laufen halten, sind gut gemeint: Man will Schlaf nachholen, sich schonen oder auf alles vorbereitet sein. Du bist also nicht schuld an deinen schlechten Nächten.',
+        'Im ersten Moment hilft vieles davon sogar. Ein Nickerchen macht wacher, und länger liegen zu bleiben tut gut. Der Nachteil zeigt sich erst in der nächsten Nacht. Deshalb fällt einem der Zusammenhang oft gar nicht auf.',
         'Wähl aus, was du von dir kennst. Zu jedem Punkt siehst du, warum er den Schlaf erschwert und wo im Kurs du daran arbeitest. Deine Auswahl bleibt auf deinem Gerät.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Gut gemeint, und trotzdem im Weg.',
+            OwlLine(
+              'Jetzt geht es um dich. Viele Gewohnheiten, die Schlafprobleme am Laufen halten, sind gut gemeint. Man will Schlaf nachholen, sich schonen oder auf alles vorbereitet sein. Du bist also nicht schuld an deinen schlechten Nächten.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Erst hilft es, in der nächsten Nacht fehlt es.',
+            OwlLine(
+              'Im ersten Moment hilft vieles davon sogar. Ein Nickerchen macht wacher, und länger liegen zu bleiben tut gut. Der Nachteil zeigt sich erst in der nächsten Nacht. Deshalb fällt einem der Zusammenhang oft gar nicht auf.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Was kennst du von dir?',
+            OwlLine(
+              'Schau dir die Liste in Ruhe an und tipp an, was du von dir kennst. Zu jedem Punkt siehst du, warum er den Schlaf erschwert und in welchem Modul wir daran arbeiten. Heute musst du noch nichts davon ändern.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Tipp an, was du nach schlechten Nächten machst, um klarzukommen. Dann wissen wir, woran wir später arbeiten.',
+        ),
+      ),
       owl: OwlLine(
         'Hier gibt es kein Richtig oder Falsch. Du schaust einfach, was bei dir mitspielt.',
         mood: OwlMood.comforting,
@@ -146,8 +214,45 @@ const whyItPersistsModule = KnowledgeModule(
       title: 'Der Kreislauf',
       paragraphs: [
         'Aufrechterhaltende Faktoren greifen oft ineinander und bilden einen Kreislauf. Eine schlechte Nacht macht Sorgen. Die Sorgen führen zu Ausgleichsversuchen. Und die Ausgleichsversuche machen die nächste Nacht wieder schwerer.',
-        'Ein Kreislauf hat einen Vorteil: Du kannst ihn an jeder Stelle unterbrechen. Probier aus, wo Jonas ansetzen könnte.',
+        // Quelle: Harvey 2002 (Sorge und Selbstbeobachtung halten wach).
+        'Mit der Zeit kommt oft die Angst vor der nächsten Nacht dazu. Man beobachtet sich selbst und strengt sich an zu schlafen. Nur lässt sich Schlaf nicht erzwingen, und die Anstrengung macht meist wacher.',
+        'Ein Kreislauf hat aber auch einen Vorteil: Du kannst an jeder Stelle ansetzen, und oft verändern sich die anderen Stationen mit. Probier aus, wo Jonas anfangen könnte.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Eines führt zum anderen.',
+            OwlLine(
+              'Diese Gewohnheiten kommen selten allein. Nach einer schlechten Nacht macht man sich Sorgen. Aus Sorge versucht man, den Schlaf auszugleichen. Dadurch fehlt abends Schlafdruck, und die nächste Nacht wird wieder schwer.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Auch die Angst vor der Nacht hält wach.',
+            OwlLine(
+              'Mit der Zeit kommt oft noch etwas dazu: die Angst vor der nächsten Nacht. Man beobachtet sich selbst und strengt sich an zu schlafen. Nur lässt sich Schlaf nicht erzwingen. Je mehr man sich anstrengt, desto wacher wird man meist.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Du kannst an jeder Stelle ansetzen.',
+            OwlLine(
+              'So ein Kreislauf hat aber auch einen Vorteil: Du kannst an jeder Stelle ansetzen. Änderst du eine Sache, verändern sich die anderen oft mit. Du musst also nicht alles auf einmal schaffen.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Wo könnte Jonas anfangen?',
+            OwlLine(
+              'Geh mal die Stationen von Jonas durch. Er ist der mit der neuen Stelle. Überleg dabei, was ihm wohl am leichtesten fallen würde. Vielleicht entdeckst du auch etwas, das du von dir kennst.',
+              mood: OwlMood.curious,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Schlechte Nacht, Sorgen, früher ins Bett, wieder eine schlechte Nacht: So dreht es sich im Kreis. Änderst du eine Sache darin, kommt oft auch der Rest in Bewegung.',
+        ),
+      ),
       owl: OwlLine(
         'Ein Kreislauf lässt sich an jeder Stelle unterbrechen. Du musst nicht alles auf einmal ändern.',
         mood: OwlMood.encouraging,
@@ -177,7 +282,7 @@ const whyItPersistsModule = KnowledgeModule(
           LoopNode(
             label: 'Weniger Schlafdruck, mehr Wachliegen',
             explanation:
-                'Abends ist er nicht müde genug. Er liegt lange wach und ist dabei angespannt.',
+                'Abends ist er nicht schläfrig genug. Er liegt lange wach und ist dabei angespannt.',
           ),
         ],
         breaks: [
@@ -197,7 +302,7 @@ const whyItPersistsModule = KnowledgeModule(
             nodeIndex: 3,
             idea: 'Aufstehen statt wach liegen',
             explanation:
-                'Wenn Jonas nicht schläfrig ist, steht er auf und kommt erst bei Müdigkeit zurück. So bleibt das Bett ein Ort für Schlaf.',
+                'Wenn Jonas lange wach liegt, steht er auf und kommt erst zurück, wenn ihm die Augen zufallen. So bleibt das Bett ein Ort für Schlaf.',
           ),
         ],
       ),
@@ -206,8 +311,36 @@ const whyItPersistsModule = KnowledgeModule(
       title: 'Was das für dich heißt',
       paragraphs: [
         'Die KVT-I setzt genau bei den aufrechterhaltenden Faktoren an. Deshalb hilft sie auch dann, wenn der Auslöser nicht mehr zu ändern ist oder schon lange zurückliegt.',
-        'Die nächsten Module bauen darauf auf: Im Schlaffenster stärkst du den Schlafdruck, mit der Stimuluskontrolle verbindest du das Bett wieder mit Schlaf, und später geht es um Gedanken, Entspannung und Gewohnheiten.',
+        'Die nächsten Module bauen darauf auf. Sobald du sieben Nächte eingetragen hast, planen wir dein Schlaffenster. Es stärkt deinen Schlafdruck. Danach geht es darum, wie dein Bett wieder ein Ort für Schlaf wird, und später um Gedanken, Entspannung und Gewohnheiten.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Der Auslöser muss nicht gelöst sein.',
+            OwlLine(
+              'Vielleicht denkst du: Meine schwierige Zeit ist doch lange vorbei. Oder du sagst dir: Daran kann ich sowieso nichts ändern. Beides steht dir nicht im Weg. Dein Training setzt bei dem an, was deinen Schlaf heute stört.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Bei Mara ist das frühe Zubettgehen geblieben.',
+            OwlLine(
+              'Bei Mara hat es mit einer stressigen Zeit bei der Arbeit angefangen. Die ist vorbei. Geblieben ist, dass sie schon um halb zehn ins Bett geht und nachts um drei über den nächsten Tag nachdenkt. An diesen beiden Dingen will sie jetzt etwas ändern.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Als Nächstes planen wir dein Schlaffenster.',
+            OwlLine(
+              'Wie geht es weiter? Sobald du sieben Nächte eingetragen hast, planen wir dein Schlaffenster. Danach schauen wir, wie dein Bett wieder ein Ort für Schlaf wird. Und später geht es um Gedanken, Entspannung und Gewohnheiten.',
+              mood: OwlMood.pleased,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Egal, womit es angefangen hat: Wir ändern das, was deinen Schlaf heute stört. Das kann auch nach Jahren noch helfen.',
+        ),
+      ),
       owl: OwlLine(
         'Du hast jetzt eine Landkarte für deine Schlafprobleme. Ab hier gehen wir sie Schritt für Schritt an.',
         mood: OwlMood.pleased,
@@ -234,7 +367,7 @@ const whyItPersistsModule = KnowledgeModule(
         QuizOption(
           text: 'Nach schlechten Nächten morgens länger liegen bleiben',
           feedback:
-              'Genau. Das senkt den Schlafdruck für die nächste Nacht und hält den Kreislauf am Laufen.',
+              'Das senkt den Schlafdruck für die nächste Nacht und hält den Kreislauf am Laufen.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -255,7 +388,7 @@ const whyItPersistsModule = KnowledgeModule(
         QuizOption(
           text: 'Ja, weil sie an den heutigen Gewohnheiten und Gedanken ansetzt',
           feedback:
-              'Genau. Die aufrechterhaltenden Faktoren lassen sich auch dann ändern, wenn der Auslöser lange zurückliegt.',
+              'Die aufrechterhaltenden Faktoren lassen sich auch dann ändern, wenn der Auslöser lange zurückliegt.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -277,7 +410,7 @@ const whyItPersistsModule = KnowledgeModule(
         QuizOption(
           text: 'An jeder Stelle, zum Beispiel bei den Ausgleichsversuchen',
           feedback:
-              'Genau. Jede Station ist ein möglicher Ansatzpunkt, und du musst nicht alles auf einmal ändern.',
+              'Jede Station ist ein möglicher Ansatzpunkt, und du musst nicht alles auf einmal ändern.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

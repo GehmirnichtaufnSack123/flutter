@@ -4,6 +4,7 @@ import '../sleep_entry.dart';
 import 'course/course_progress.dart';
 import 'knowledge_model.dart';
 import 'sleep_window/sleep_window_plan.dart';
+import 'voice/speech_pace.dart';
 
 /// Was ein laufendes Modul vom Kurs braucht: eigene Daten für Ellis Sätze,
 /// die Vorlese-Einstellung, die Auswahl aus Profil-Übungen und das
@@ -21,6 +22,10 @@ abstract interface class CourseSession implements Listenable {
   /// Standard ist aus, bis man in M1 oder per Lautsprecher-Button zustimmt.
   bool get readAloud;
   Future<void> setReadAloud(bool value);
+
+  /// Wie schnell Elli spricht; gilt für Kurs und Check-ins.
+  SpeechPace get speechPace;
+  Future<void> setSpeechPace(SpeechPace value);
 
   List<String> profileSelection(ProfileKind kind);
   Future<void> saveProfileSelection(ProfileKind kind, List<String> ids);
@@ -57,6 +62,7 @@ class MemoryCourseSession extends ChangeNotifier implements CourseSession {
     this._sleepWindow = const SleepWindowState(),
     DateTime Function()? clock,
     this._readAloud = false,
+    this._speechPace = SpeechPace.normal,
   }) : _clock = clock ?? DateTime.now;
 
   @override
@@ -66,6 +72,7 @@ class MemoryCourseSession extends ChangeNotifier implements CourseSession {
   final DateTime Function() _clock;
   SleepWindowState _sleepWindow;
   bool _readAloud;
+  SpeechPace _speechPace;
   final Map<ProfileKind, List<String>> _profile = {};
   CourseProgress _progress = const CourseProgress();
 
@@ -78,6 +85,15 @@ class MemoryCourseSession extends ChangeNotifier implements CourseSession {
   @override
   Future<void> setReadAloud(bool value) async {
     _readAloud = value;
+    notifyListeners();
+  }
+
+  @override
+  SpeechPace get speechPace => _speechPace;
+
+  @override
+  Future<void> setSpeechPace(SpeechPace value) async {
+    _speechPace = value;
     notifyListeners();
   }
 
@@ -208,12 +224,18 @@ final class ResolvedOwlLine {
     required this.spoken,
     required this.mood,
     this.simpler,
+    this._spokenParts,
   });
 
   final String text;
   final String spoken;
   final OwlMood mood;
   final OwlLine? simpler;
+  final List<String>? _spokenParts;
+
+  /// [spoken] in Teilen: feste Textstücke und eingesetzte Werte. Für die
+  /// mitgelieferten Aufnahmen, die Elli daraus zusammensetzt.
+  List<String> get spokenParts => _spokenParts ?? [spoken];
 }
 
 final RegExp _placeholder = RegExp(r'\{(\w+)\}');
@@ -235,8 +257,9 @@ ResolvedOwlLine resolveOwlLine(OwlLine line, CourseDataContext data) {
     return missing ? null : result;
   }
 
+  final spokenTemplate = line.spokenText ?? spokenFallback(line.text);
   final text = fill(line.text, false);
-  final spoken = fill(line.spokenText ?? spokenFallback(line.text), true);
+  final spoken = fill(spokenTemplate, true);
   if (text == null || spoken == null) {
     final fallback = line.fallback;
     if (fallback == null) {
@@ -249,7 +272,35 @@ ResolvedOwlLine resolveOwlLine(OwlLine line, CourseDataContext data) {
     spoken: spoken,
     mood: line.mood,
     simpler: line.simpler,
+    spokenParts: [
+      for (final part in splitSpokenTemplate(spokenTemplate))
+        switch (part) {
+          (isValue: true, :final text) => data.values[text]!.spoken,
+          (isValue: false, :final text) => text,
+        },
+    ],
   );
+}
+
+/// Teilt eine Vorlese-Vorlage an den Platzhaltern. Feste Stücke verlieren
+/// Satzzeichen und Leerraum am Anfang, weil sie direkt hinter einem Wert
+/// stehen; reine Satzzeichen fallen weg. Bei Werten steht im Text der Name
+/// des Platzhalters. Das Skript für die Aufnahmen nutzt dieselbe Teilung.
+List<({bool isValue, String text})> splitSpokenTemplate(String template) {
+  final parts = <({bool isValue, String text})>[];
+  void addFixed(String piece) {
+    final cleaned = piece.replaceFirst(RegExp(r'^[\s.,;:!?]+'), '').trim();
+    if (cleaned.isNotEmpty) parts.add((isValue: false, text: cleaned));
+  }
+
+  var last = 0;
+  for (final match in _placeholder.allMatches(template)) {
+    addFixed(template.substring(last, match.start));
+    parts.add((isValue: true, text: match.group(1)!));
+    last = match.end;
+  }
+  addFixed(template.substring(last));
+  return parts;
 }
 
 /// Ob eine Zeile Platzhalter enthält.

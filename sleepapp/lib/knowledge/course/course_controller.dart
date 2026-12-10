@@ -12,6 +12,7 @@ import 'course_model.dart';
 import 'course_progress.dart';
 import 'course_store.dart';
 import '../sleep_window/sleep_window_plan.dart';
+import '../voice/speech_pace.dart';
 
 /// Hält Kursfortschritt, Tagebuch und Auswertung zusammen. Wird von der
 /// App-Shell erzeugt und von Kursseite und Einstellungen geteilt.
@@ -93,6 +94,18 @@ class CourseController extends ChangeNotifier implements CourseSession {
     if (!await ensureLoaded()) return;
     if (_progress.readAloud == value) return;
     _progress = _progress.withReadAloud(value);
+    notifyListeners();
+    await _store.save(_progress);
+  }
+
+  @override
+  SpeechPace get speechPace => _progress.speechPace;
+
+  @override
+  Future<void> setSpeechPace(SpeechPace value) async {
+    if (!await ensureLoaded()) return;
+    if (_progress.speechPace == value) return;
+    _progress = _progress.withSpeechPace(value);
     notifyListeners();
     await _store.save(_progress);
   }

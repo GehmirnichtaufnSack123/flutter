@@ -1,5 +1,6 @@
 import '../knowledge_model.dart';
 import 'check_in_record.dart';
+import '../voice/speech_pace.dart';
 
 /// Version des gespeicherten Kurszustands.
 const int courseProgressSchemaVersion = 1;
@@ -129,8 +130,10 @@ class CourseProgress {
     this.goals = const [],
     this.nightTypes = const [],
     this.ownFactors = const [],
+    this.intake = const {},
     this.notes = const {},
     this.readAloud = false,
+    this.speechPace = SpeechPace.normal,
     this.checkIns = const [],
     this.certificateDate,
     this.latestQuizScore,
@@ -153,12 +156,19 @@ class CourseProgress {
   /// Eigene Faktoren aus M4, die den Schlaf gerade schwer machen.
   final List<String> ownFactors;
 
+  /// Weitere Antworten der Anamnese aus M1 und der Schwerpunkt, den man aus
+  /// dem Tagebuch übernommen hat.
+  final Map<ProfileKind, List<String>> intake;
+
   /// Freie Notizen aus dem Kurs, etwa Gedankenparkplatz oder Plan für
   /// schwierige Phasen. Schlüssel ist die Id der Notiz.
   final Map<String, String> notes;
 
   /// Elli liest vor. Standard ist aus, bis der User zustimmt.
   final bool readAloud;
+
+  /// Wie schnell Elli spricht.
+  final SpeechPace speechPace;
 
   /// Abgeschlossene Check-ins, älteste zuerst.
   final List<CheckInRecord> checkIns;
@@ -203,6 +213,8 @@ class CourseProgress {
 
   CourseProgress withReadAloud(bool value) => _copy(readAloud: value);
 
+  CourseProgress withSpeechPace(SpeechPace value) => _copy(speechPace: value);
+
   /// Hält die Liste zeitlich sortiert, auch wenn die Geräteuhr springt.
   CourseProgress withCheckIn(CheckInRecord record) => _copy(
     checkIns: [...checkIns, record]..sort((a, b) => a.at.compareTo(b.at)),
@@ -210,18 +222,22 @@ class CourseProgress {
 
   CheckInRecord? get lastCheckIn => checkIns.isEmpty ? null : checkIns.last;
 
-  /// Auswahl aus M1 (Nachttyp, Ziele); die Ziele greift M12 wieder auf.
+  /// Auswahl über sich selbst aus M1 und M4; die Ziele greift M12 wieder auf.
   CourseProgress withProfile(ProfileKind kind, List<String> ids) =>
       switch (kind) {
         ProfileKind.goals => _copy(goals: List.unmodifiable(ids)),
         ProfileKind.nightTypes => _copy(nightTypes: List.unmodifiable(ids)),
         ProfileKind.ownFactors => _copy(ownFactors: List.unmodifiable(ids)),
+        _ => _copy(
+          intake: Map.unmodifiable({...intake, kind: List<String>.unmodifiable(ids)}),
+        ),
       };
 
   List<String> profile(ProfileKind kind) => switch (kind) {
     ProfileKind.goals => goals,
     ProfileKind.nightTypes => nightTypes,
     ProfileKind.ownFactors => ownFactors,
+    _ => intake[kind] ?? const [],
   };
 
   /// Leerer Text löscht die Notiz.
@@ -256,8 +272,10 @@ class CourseProgress {
     List<String>? goals,
     List<String>? nightTypes,
     List<String>? ownFactors,
+    Map<ProfileKind, List<String>>? intake,
     Map<String, String>? notes,
     bool? readAloud,
+    SpeechPace? speechPace,
     List<CheckInRecord>? checkIns,
     DateTime? certificateDate,
     int? latestQuizScore,
@@ -268,8 +286,10 @@ class CourseProgress {
     goals: goals ?? this.goals,
     nightTypes: nightTypes ?? this.nightTypes,
     ownFactors: ownFactors ?? this.ownFactors,
+    intake: intake ?? this.intake,
     notes: notes ?? this.notes,
     readAloud: readAloud ?? this.readAloud,
+    speechPace: speechPace ?? this.speechPace,
     checkIns: checkIns ?? this.checkIns,
     certificateDate: certificateDate ?? this.certificateDate,
     latestQuizScore: latestQuizScore ?? this.latestQuizScore,
@@ -289,8 +309,10 @@ class CourseProgress {
     'goals': goals,
     'nightTypes': nightTypes,
     'ownFactors': ownFactors,
+    'intake': {for (final entry in intake.entries) entry.key.name: entry.value},
     'notes': notes,
     'readAloud': readAloud,
+    'speechPace': speechPace.name,
     'checkIns': [for (final record in checkIns) record.toJson()],
     'certificateDate': certificateDate?.toIso8601String(),
     'latestQuizScore': latestQuizScore,
@@ -335,8 +357,10 @@ class CourseProgress {
       goals: _strings(json['goals']),
       nightTypes: _strings(json['nightTypes']),
       ownFactors: _strings(json['ownFactors']),
+      intake: _intake(json['intake']),
       notes: _notes(json['notes']),
       readAloud: json['readAloud'] == true,
+      speechPace: SpeechPace.fromName(json['speechPace']),
       checkIns: [
         if (json['checkIns'] case final List<dynamic> records)
           for (final raw in records)
@@ -413,6 +437,15 @@ DateTime? _date(Object? value) =>
 
 List<String> _strings(Object? value) =>
     value is List ? [for (final item in value) if (item is String) item] : [];
+
+// Unbekannte Fragen aus anderen App-Versionen werden übergangen.
+Map<ProfileKind, List<String>> _intake(Object? value) =>
+    value is Map<String, dynamic>
+    ? {
+        for (final kind in ProfileKind.values)
+          if (value[kind.name] case final List<dynamic> ids) kind: _strings(ids),
+      }
+    : const {};
 
 Map<String, String> _notes(Object? value) => value is Map<String, dynamic>
     ? {

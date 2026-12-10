@@ -31,6 +31,7 @@ class OwlGuide extends StatefulWidget {
     this.initialChoice,
     this.clock = DateTime.now,
     this.avatarSize = 64,
+    this.showControls = true,
   });
 
   final OwlLine line;
@@ -52,6 +53,10 @@ class OwlGuide extends StatefulWidget {
   final int? initialChoice;
   final DateTime Function() clock;
   final double avatarSize;
+
+  /// Lautsprecher-Knopf und Hilfe unter der Sprechblase. Folien mit Vortrag
+  /// haben dafür eigene Bedienelemente.
+  final bool showControls;
 
   @override
   State<OwlGuide> createState() => _OwlGuideState();
@@ -109,12 +114,15 @@ class _OwlGuideState extends State<OwlGuide> {
 
   void _speakIntro() {
     final prompt = _prompt;
-    _speak([_line.spoken, ?prompt?.spoken].join(' '));
+    _speak(
+      [_line.spoken, ?prompt?.spoken].join(' '),
+      parts: [..._line.spokenParts, ...?prompt?.spokenParts],
+    );
   }
 
-  void _speak(String text, {bool force = false}) {
+  void _speak(String text, {List<String>? parts, bool force = false}) {
     if (!widget.readAloud && !force) return;
-    unawaited(widget.voice.speak(text));
+    unawaited(widget.voice.speak(text, parts: parts));
   }
 
   void _choose(int index) {
@@ -130,22 +138,26 @@ class _OwlGuideState extends State<OwlGuide> {
     };
     if (effect == OwlEffect.readAloudOff) unawaited(widget.voice.stop());
     if (effect != OwlEffect.none) widget.onEffect?.call(effect);
-    if (speakNow) _speak(_reply!.spoken, force: true);
+    // Auf einer Vortragsfolie übernimmt nach der Zustimmung der Vortrag.
+    if (speakNow && widget.showControls) {
+      final reply = _reply!;
+      _speak(reply.spoken, parts: reply.spokenParts, force: true);
+    }
   }
 
   void _toggleHelp() {
     final help = _help;
     if (help == null) return;
     setState(() => _showHelp = !_showHelp);
-    if (_showHelp) _speak(help.spoken);
+    if (_showHelp) _speak(help.spoken, parts: help.spokenParts);
   }
 
   void _toggleReadAloud() {
     final next = !widget.readAloud;
     widget.onReadAloudChanged(next);
     if (next) {
-      final reply = _reply;
-      _speak(reply?.spoken ?? _line.spoken, force: true);
+      final line = _reply ?? _line;
+      _speak(line.spoken, parts: line.spokenParts, force: true);
     } else {
       unawaited(widget.voice.stop());
     }
@@ -163,7 +175,9 @@ class _OwlGuideState extends State<OwlGuide> {
       help?.mood ?? reply?.mood ?? line.mood,
       widget.clock(),
     );
-    final hasHelp = widget.line.simpler != null || widget.hint != null;
+    final hasHelp =
+        widget.showControls &&
+        (widget.line.simpler != null || widget.hint != null);
     final helpLabel = widget.line.simpler != null
         ? 'Erklär\'s mir einfacher'
         : 'Hinweis zur Übung';
@@ -195,20 +209,16 @@ class _OwlGuideState extends State<OwlGuide> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Bubble(text: line.text, palette: palette),
+                  OwlBubble(text: line.text),
                   if (prompt != null) ...[
                     const SizedBox(height: 6),
-                    _Bubble(text: prompt.text, palette: palette),
+                    OwlBubble(text: prompt.text),
                   ],
                   if (help != null) ...[
                     const SizedBox(height: 6),
                     Semantics(
                       liveRegion: true,
-                      child: _Bubble(
-                        text: help.text,
-                        palette: palette,
-                        emphasis: true,
-                      ),
+                      child: OwlBubble(text: help.text, emphasis: true),
                     ),
                   ],
                 ],
@@ -216,29 +226,30 @@ class _OwlGuideState extends State<OwlGuide> {
             ),
           ],
         ),
-        Padding(
-          padding: EdgeInsets.only(left: widget.avatarSize + 4),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 4,
-            children: [
-              IconButton(
-                tooltip: widget.readAloud
-                    ? 'Vorlesen ausschalten'
-                    : 'Vorlesen einschalten',
-                isSelected: widget.readAloud,
-                onPressed: _toggleReadAloud,
-                icon: const Icon(Icons.volume_off_outlined),
-                selectedIcon: const Icon(Icons.volume_up),
-              ),
-              if (hasHelp)
-                TextButton(
-                  onPressed: _toggleHelp,
-                  child: Text(_showHelp ? 'Ausblenden' : helpLabel),
+        if (widget.showControls)
+          Padding(
+            padding: EdgeInsets.only(left: widget.avatarSize + 4),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              children: [
+                IconButton(
+                  tooltip: widget.readAloud
+                      ? 'Vorlesen ausschalten'
+                      : 'Vorlesen einschalten',
+                  isSelected: widget.readAloud,
+                  onPressed: _toggleReadAloud,
+                  icon: const Icon(Icons.volume_off_outlined),
+                  selectedIcon: const Icon(Icons.volume_up),
                 ),
-            ],
+                if (hasHelp)
+                  TextButton(
+                    onPressed: _toggleHelp,
+                    child: Text(_showHelp ? 'Ausblenden' : helpLabel),
+                  ),
+              ],
+            ),
           ),
-        ),
         if (widget.readAloud)
           ValueListenableBuilder<bool?>(
             valueListenable: widget.voice.available,
@@ -257,17 +268,10 @@ class _OwlGuideState extends State<OwlGuide> {
           const SizedBox(height: 6),
           Padding(
             padding: EdgeInsets.only(left: widget.avatarSize + 10),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var i = 0; i < ask.choices.length; i++)
-                  ChoiceChip(
-                    label: Text(ask.choices[i].label),
-                    selected: _choice == i,
-                    onSelected: (_) => _choose(i),
-                  ),
-              ],
+            child: OwlAskChips(
+              ask: ask,
+              selected: _choice,
+              onSelected: _choose,
             ),
           ),
           if (reply != null) ...[
@@ -276,7 +280,7 @@ class _OwlGuideState extends State<OwlGuide> {
               padding: EdgeInsets.only(left: widget.avatarSize + 10),
               child: Semantics(
                 liveRegion: true,
-                child: _Bubble(text: reply.text, palette: palette),
+                child: OwlBubble(text: reply.text),
               ),
             ),
           ],
@@ -286,19 +290,16 @@ class _OwlGuideState extends State<OwlGuide> {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({
-    required this.text,
-    required this.palette,
-    this.emphasis = false,
-  });
+/// Ellis Sprechblase.
+class OwlBubble extends StatelessWidget {
+  const OwlBubble({required this.text, super.key, this.emphasis = false});
 
   final String text;
-  final SleepPalette palette;
   final bool emphasis;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
     return Semantics(
       label: 'Elli sagt: $text',
       excludeSemantics: true,
@@ -320,4 +321,32 @@ class _Bubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Die Antwort-Chips zu Ellis Frage.
+class OwlAskChips extends StatelessWidget {
+  const OwlAskChips({
+    super.key,
+    required this.ask,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final OwlAsk ask;
+  final int? selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (var i = 0; i < ask.choices.length; i++)
+        ChoiceChip(
+          label: Text(ask.choices[i].label),
+          selected: selected == i,
+          onSelected: (_) => onSelected(i),
+        ),
+    ],
+  );
 }

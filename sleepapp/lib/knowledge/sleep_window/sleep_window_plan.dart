@@ -2,9 +2,9 @@ import '../../sleep_entry.dart';
 import '../course/course_evaluation.dart';
 import '../course/course_progress.dart';
 
-// Reine Funktionen rund um das Schlaffenster (Schlafrestriktion): Ausgangs-
+// Reine Funktionen rund um das Schlaffenster (Bettzeitrestriktion): Ausgangs-
 // woche, Vorschlag für das Bettzeit-Ziel und Vorschläge im Wochen-Check-in.
-// Grundlage: AWMF S3-Leitlinie Insomnie (2025), Kap. Schlafrestriktion;
+// Grundlage: AWMF S3-Leitlinie Insomnie (2025), Kap. Bettzeitrestriktion;
 // Edinger et al. (2021); Kyle et al. (2014, doi:10.5665/sleep.3386).
 //
 // Die App ändert das Ziel nie von selbst. Diese Funktionen machen nur
@@ -21,7 +21,7 @@ const int baselineWeekNights = 7;
 
 /// … innerhalb dieser Anzahl an Tagen.
 // TODO(fachlich): 7 Nächte in 14 Tagen prüfen (AWMF 2025: ein- bis
-// zweiwöchiges Schlafprotokoll vor der Schlafrestriktion).
+// zweiwöchiges Schlaftagebuch vor der Bettzeitrestriktion).
 const int baselineWithinDays = 14;
 
 /// Weniger Einträge in der Woche: keine Anpassung, sondern die Bitte, weiter
@@ -41,7 +41,7 @@ const int keepAtEfficiency = 85;
 
 /// Bei gefährlicher Tagesmüdigkeit wird immer verlängert.
 // TODO(fachlich): Umfang der Verlängerung bei Tagesmüdigkeit (30 Minuten)
-// prüfen; Sicherheit geht vor (AWMF 2025, Kap. Schlafrestriktion).
+// prüfen; Sicherheit geht vor (AWMF 2025, Kap. Bettzeitrestriktion).
 const int safetyExtensionMinutes = 30;
 
 /// Eine Nacht der Ausgangswoche.

@@ -10,9 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 String _dateDaysAgo(int days) {
   final now = DateTime.now();
-  return DateFormat(
-    'yyyy-MM-dd',
-  ).format(DateTime(now.year, now.month, now.day - days));
+  return DateFormat('yyyy-MM-dd')
+      .format(DateTime(now.year, now.month, now.day - days));
 }
 
 Map<String, Object?> _storedNight(String date, {String bed = '22:30'}) => {
@@ -50,6 +49,33 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pump();
 }
 
+/// Stellt die Uhrzeit im Feld [label] über den Dialog ein.
+Future<void> _setTime(
+  WidgetTester tester,
+  String label,
+  String hour,
+  String minute,
+) async {
+  final field = find.ancestor(
+    of: find.text(label),
+    matching: find.byType(Column),
+  );
+  await _tap(
+    tester,
+    find.descendant(of: field.first, matching: find.byIcon(Icons.schedule)),
+  );
+  await tester.pump(const Duration(milliseconds: 500));
+  final fields = find.descendant(
+    of: find.byType(TimePickerDialog),
+    matching: find.byType(TextField),
+  );
+  await tester.enterText(fields.at(0), hour);
+  await tester.enterText(fields.at(1), minute);
+  await tester.tap(find.text('OK'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -76,9 +102,9 @@ void main() {
     await _tap(tester, find.text('Speichern & berechnen'));
     await tester.pump(const Duration(milliseconds: 300));
 
-    final saved =
-        jsonDecode(preferences.getString('sleepDiary')!)
-            as Map<String, dynamic>;
+    final saved = jsonDecode(
+      preferences.getString('sleepDiary')!,
+    ) as Map<String, dynamic>;
     final entry = (saved['entries'] as List).single as Map<String, dynamic>;
     expect(entry['date'], _dateDaysAgo(1));
     expect(entry['bedTime'], '23:00');
@@ -110,13 +136,56 @@ void main() {
     expect(find.text('1-mal'), findsOneWidget);
   });
 
+  testWidgets('Licht aus und Aufgestanden laufen mit, bis man sie einstellt', (
+    tester,
+  ) async {
+    await _pumpTracker(tester);
+
+    await _setTime(tester, 'Ins Bett gegangen', '00', '15');
+    expect(find.text('00:15'), findsNWidgets(2));
+    await _setTime(tester, 'Endgültig aufgewacht', '06', '20');
+    expect(find.text('06:20'), findsNWidgets(2));
+
+    // Selbst eingestellt: ab jetzt bleibt das Feld, wie es ist.
+    await _setTime(tester, 'Licht aus', '00', '40');
+    await _setTime(tester, 'Ins Bett gegangen', '00', '05');
+    expect(find.text('00:05'), findsOneWidget);
+    expect(find.text('00:40'), findsOneWidget);
+    await _setTime(tester, 'Aufgestanden', '06', '50');
+    await _setTime(tester, 'Endgültig aufgewacht', '06', '30');
+    expect(find.text('06:30'), findsOneWidget);
+    expect(find.text('06:50'), findsOneWidget);
+  });
+
+  testWidgets('beim Bearbeiten bleiben abweichende Zeiten stehen', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'sleepDiary': jsonEncode({
+        'schemaVersion': 2,
+        'entries': [
+          {..._storedNight(_dateDaysAgo(1)), 'outOfBedTime': '06:10'},
+        ],
+      }),
+    });
+    await _pumpTracker(tester);
+    expect(find.text('Nacht bearbeiten'), findsOneWidget);
+
+    await _setTime(tester, 'Ins Bett gegangen', '22', '10');
+    expect(find.text('22:50'), findsOneWidget);
+    await _setTime(tester, 'Endgültig aufgewacht', '06', '25');
+    expect(find.text('06:25'), findsNWidgets(2));
+  });
+
   testWidgets('Wachzeit ohne Wachphase setzt eine Wachphase', (tester) async {
     await _pumpTracker(tester);
     expect(find.text('gar nicht'), findsOneWidget);
 
     await _tap(
       tester,
-      find.byTooltip('Wach in der Nacht, insgesamt (geschätzt): 5 Minuten mehr'),
+      find.byTooltip(
+        'Wach in der Nacht, insgesamt (geschätzt): 5 Minuten mehr',
+      ),
     );
 
     expect(find.text('1-mal'), findsOneWidget);

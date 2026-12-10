@@ -11,6 +11,7 @@ import 'package:schlaf_tracker/knowledge/course/course_controller.dart';
 import 'package:schlaf_tracker/knowledge/course/course_page.dart';
 import 'package:schlaf_tracker/knowledge/course/course_progress.dart';
 import 'package:schlaf_tracker/knowledge/course/course_store.dart';
+import 'package:schlaf_tracker/knowledge/knowledge_model.dart';
 import 'package:schlaf_tracker/knowledge/owl_voice.dart';
 import 'package:schlaf_tracker/knowledge/safety_texts.dart';
 import 'package:schlaf_tracker/sleep_entry.dart';
@@ -23,7 +24,8 @@ class _FakeVoice extends OwlVoice {
   final List<String> spoken = [];
 
   @override
-  Future<void> speak(String text) async => spoken.add(text);
+  Future<void> speak(String text, {List<String>? parts}) async =>
+      spoken.add(text);
 
   @override
   Future<void> stop() async {}
@@ -251,6 +253,42 @@ void main() {
     addTearDown(reloaded.dispose);
     await tester.runAsync(reloaded.load);
     expect(reloaded.progress.checkIns, hasLength(1));
+  });
+
+  testWidgets('Erster Blick: Schwerpunkt aus dem Tagebuch übernehmen', (tester) async {
+    final controller = await _loadController(
+      tester,
+      progress: _diaryDone.withProfile(ProfileKind.nightTypes, ['staying-asleep']),
+      nights: [
+        for (var day = 15; day <= 19; day++) _night(day, '2026-12-$day'),
+      ],
+    );
+    await _openCheckIn(
+      tester,
+      controller,
+      definition: firstLookCheckIn,
+      stepId: 'checkin-first-look',
+      size: const Size(360, 780),
+      textScale: 2,
+    );
+
+    await _tapText(tester, 'Durchwachsen');
+    await _next(tester);
+    expect(find.textContaining('vor allem das lange Einschlafen'), findsOneWidget);
+    await _tapText(tester, 'Ja, übernehmen');
+    // Gespeichert wird erst mit dem Abschluss.
+    expect(controller.progress.profile(ProfileKind.diaryFocus), isEmpty);
+    await _next(tester);
+    await _tapText(tester, 'Ich vergesse es manchmal');
+    await _tapText(tester, 'Oft');
+    await _tapText(tester, 'Grübeln');
+    await _tapText(tester, 'Nein');
+    await _next(tester);
+    await _next(tester);
+    await _finish(tester);
+
+    expect(controller.progress.profile(ProfileKind.diaryFocus), ['fallingAsleep']);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Hoffnungslosigkeit zeigt sofort die Krisenhinweise', (tester) async {

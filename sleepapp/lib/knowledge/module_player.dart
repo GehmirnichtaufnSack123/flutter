@@ -8,6 +8,7 @@ import 'course_session.dart';
 import 'knowledge_model.dart';
 import 'owl_guide.dart';
 import 'owl_voice.dart';
+import 'slide_talk_view.dart';
 
 /// Spielt ein Modul ab: Wissensfolien mit Übungen, Verständnisfragen und
 /// eine Zusammenfassung. Weiter geht es nur auf Knopfdruck; nichts springt
@@ -45,7 +46,8 @@ class _ModulePlayerPageState extends State<ModulePlayerPage> {
   int _page = 0;
   late List<int?> _answers;
   bool _finishing = false;
-  late final OwlVoice _voice = widget.voice ?? OwlVoice();
+  late final OwlVoice _voice =
+      widget.voice ?? OwlVoice(pace: () => widget.session.speechPace);
   late final AppLifecycleListener _lifecycle;
 
   KnowledgeModule get _module => widget.module;
@@ -100,7 +102,9 @@ class _ModulePlayerPageState extends State<ModulePlayerPage> {
       if (!mounted) return;
       setState(() => _finishing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Abschluss konnte nicht gespeichert werden: $error')),
+        SnackBar(
+          content: Text('Abschluss konnte nicht gespeichert werden: $error'),
+        ),
       );
     }
   }
@@ -115,9 +119,8 @@ class _ModulePlayerPageState extends State<ModulePlayerPage> {
       data: _session.data,
       readAloud: _session.readAloud,
       onReadAloudChanged: (value) => unawaited(_session.setReadAloud(value)),
-      onEffect: (effect) => unawaited(
-        _session.setReadAloud(effect == OwlEffect.readAloudOn),
-      ),
+      onEffect: (effect) =>
+          unawaited(_session.setReadAloud(effect == OwlEffect.readAloudOn)),
       clock: widget.clock,
     );
   }
@@ -133,12 +136,22 @@ class _ModulePlayerPageState extends State<ModulePlayerPage> {
   Widget _build(BuildContext context) {
     final palette = context.sleepPalette;
     final question = _questionIndex;
-    final Widget content = _page < _slideCount
-        ? _SlideView(
-            slide: _module.slides[_page],
-            guide: _guide,
+    final slide = _page < _slideCount ? _module.slides[_page] : null;
+    final talk = slide?.talk;
+    final Widget content = slide != null && talk != null
+        ? SlideTalkView(
+            key: ValueKey(_page),
+            slide: slide,
+            talk: talk,
             session: _session,
+            voice: _voice,
+            example: slide.example == null
+                ? null
+                : _ExampleCard(example: slide.example!),
+            clock: widget.clock,
           )
+        : slide != null
+        ? _SlideView(slide: slide, guide: _guide, session: _session)
         : question != null
         ? _QuestionView(
             question: _module.questions[question],
@@ -206,28 +219,36 @@ class _ModulePlayerPageState extends State<ModulePlayerPage> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
-                  child: Row(
-                    children: [
-                      if (_page > 0)
-                        TextButton.icon(
-                          onPressed: () => _go(-1),
-                          icon: const Icon(Icons.arrow_back),
-                          label: const Text('Zurück'),
-                        ),
-                      const Spacer(),
-                      if (_isSummary)
-                        FilledButton.icon(
-                          onPressed: _finishing ? null : _finish,
-                          icon: const Icon(Icons.check),
-                          label: const Text('Modul abschließen'),
-                        )
-                      else
-                        FilledButton.icon(
-                          onPressed: _canGoForward ? () => _go(1) : null,
-                          icon: const Icon(Icons.arrow_forward),
-                          label: const Text('Weiter'),
-                        ),
-                    ],
+                  child: SizedBox(
+                    width: double.infinity,
+                    // Bei großer Schrift rutschen die Knöpfe untereinander.
+                    child: Wrap(
+                      alignment: _page > 0
+                          ? WrapAlignment.spaceBetween
+                          : WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        if (_page > 0)
+                          TextButton.icon(
+                            onPressed: () => _go(-1),
+                            icon: const Icon(Icons.arrow_back),
+                            label: const Text('Zurück'),
+                          ),
+                        if (_isSummary)
+                          FilledButton.icon(
+                            onPressed: _finishing ? null : _finish,
+                            icon: const Icon(Icons.check),
+                            label: const Text('Modul abschließen'),
+                          )
+                        else
+                          FilledButton.icon(
+                            onPressed: _canGoForward ? () => _go(1) : null,
+                            icon: const Icon(Icons.arrow_forward),
+                            label: const Text('Weiter'),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -239,8 +260,12 @@ class _ModulePlayerPageState extends State<ModulePlayerPage> {
   }
 }
 
-typedef _GuideBuilder =
-    OwlGuide Function(OwlLine line, {OwlAsk? ask, String? hint, Key? key});
+typedef _GuideBuilder = OwlGuide Function(
+  OwlLine line, {
+  OwlAsk? ask,
+  String? hint,
+  Key? key,
+});
 
 class _SlideView extends StatelessWidget {
   const _SlideView({
@@ -317,10 +342,16 @@ class _ExampleCard extends StatelessWidget {
         children: [
           Text(
             'Beispiel',
-            style: TextStyle(color: palette.accent, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: palette.accent,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 6),
-          Text(example.situation, style: TextStyle(color: palette.text, height: 1.5)),
+          Text(
+            example.situation,
+            style: TextStyle(color: palette.text, height: 1.5),
+          ),
           const SizedBox(height: 8),
           for (var i = 0; i < example.solutionSteps.length; i++)
             Padding(
@@ -391,8 +422,7 @@ class _QuestionView extends StatelessWidget {
             child: guide(
               key: ValueKey(choice),
               OwlLine(
-                '${question.options[choice].isCorrect ? 'Genau. ' : 'Nicht ganz. '}'
-                '${question.options[choice].feedback}',
+                quizReply(question.options[choice]),
                 mood: question.options[choice].mood,
               ),
             ),
@@ -427,7 +457,9 @@ class _AnswerTile extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
-            color: selected ? palette.accent : palette.violet.withValues(alpha: 0.3),
+            color: selected
+                ? palette.accent
+                : palette.violet.withValues(alpha: 0.3),
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -440,13 +472,18 @@ class _AnswerTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
                   size: 21,
                   color: selected ? palette.accent : palette.textMuted,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(text, style: TextStyle(color: palette.text, height: 1.4)),
+                  child: Text(
+                    text,
+                    style: TextStyle(color: palette.text, height: 1.4),
+                  ),
                 ),
               ],
             ),
@@ -475,10 +512,7 @@ class _SummaryView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         guide(
-          OwlLine(
-            'Das war „${module.title}“. Hier ist das Wichtigste zum Mitnehmen.',
-            mood: OwlMood.pleased,
-          ),
+          moduleClosingLine(module),
         ),
         const SizedBox(height: 16),
         Text('Das nimmst du mit', style: heading()),
@@ -492,7 +526,10 @@ class _SummaryView extends StatelessWidget {
                 Icon(Icons.check, size: 18, color: palette.accent),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(takeaway, style: TextStyle(color: palette.text, height: 1.45)),
+                  child: Text(
+                    takeaway,
+                    style: TextStyle(color: palette.text, height: 1.45),
+                  ),
                 ),
               ],
             ),
@@ -525,7 +562,11 @@ class _SummaryView extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: SelectableText(
               '${source.citation}\n${source.url}',
-              style: TextStyle(color: palette.textMuted, fontSize: 12, height: 1.4),
+              style: TextStyle(
+                color: palette.textMuted,
+                fontSize: 12,
+                height: 1.4,
+              ),
             ),
           ),
       ],

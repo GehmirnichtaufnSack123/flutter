@@ -1,9 +1,11 @@
 import '../knowledge_model.dart';
+import '../safety_texts.dart';
 
-/// Sicherheitsfragen vor dem Schlaffenster. Schlafrestriktion erhöht anfangs
+/// Sicherheitsfragen vor dem Schlaffenster. Bettzeitrestriktion erhöht anfangs
 /// die Tagesmüdigkeit und kann bei bestimmten Erkrankungen schaden.
-// Quellen: AWMF S3 Insomnie 2025 (Kap. Schlafrestriktion, Kontraindikationen);
-// Riemann et al. 2023; Kyle et al. 2014 (Nebenwirkungen der Schlafrestriktion).
+// Quellen: AWMF S3 Insomnie 2025, S. 21 (Vorsicht bei gefährlichen
+// Tätigkeiten, Epilepsie, bipolarer Störung und NREM-Parasomnie); Riemann et
+// al. 2023; Kyle et al. 2014 (Nebenwirkungen der Bettzeitrestriktion).
 // TODO(fachlich): Liste und Formulierungen der Ausschlussgründe prüfen,
 // insbesondere Schwangerschaft und Schichtarbeit.
 const sleepWindowSafetyItems = [
@@ -21,6 +23,12 @@ const sleepWindowSafetyItems = [
   SafetyItem(
     question: 'Hast du eine Epilepsie oder ein anderes Anfallsleiden?',
     reason: 'Schlafmangel kann Anfälle begünstigen.',
+  ),
+  SafetyItem(
+    question:
+        'Schlafwandelst du, oder stehst du nachts auf und weißt morgens nichts mehr davon?',
+    reason:
+        'Weniger Schlaf kann Schlafwandeln verstärken, und dabei kannst du dich verletzen. Bitte klär das vorher ärztlich ab.',
   ),
   SafetyItem(
     question: 'Bist du schwanger?',
@@ -60,20 +68,55 @@ const sleepWindowModule = KnowledgeModule(
       title: 'Deine Ausgangswoche',
       paragraphs: [
         'Deine eingetragenen Nächte sind jetzt die Grundlage für den wichtigsten Schritt im Kurs: dein Schlaffenster.',
-        // Quelle: Edinger et al. 2021: Schlafrestriktion auch als Einzelmaßnahme
+        // Quelle: Edinger et al. 2021: Bettzeitrestriktion auch als Einzelmaßnahme
         // empfohlen (bedingte Empfehlung); AWMF 2025: Kernbaustein der KVT-I.
-        'Fachlich heißt das Schlafrestriktion. Du verbringst vorübergehend nur so viel Zeit im Bett, wie du im Moment tatsächlich schläfst. Sie ist ein Kernbaustein der KVT-I, und die amerikanische Leitlinie empfiehlt sie auch für sich allein.',
+        'Fachlich heißt das Bettzeitrestriktion, oft auch Schlafrestriktion genannt. Du verbringst vorübergehend nur so viel Zeit im Bett, wie du im Moment tatsächlich schläfst. Sie ist ein Kernbaustein der KVT-I, und die amerikanische Leitlinie empfiehlt sie auch für sich allein.',
         'Schau dir zuerst an, wie deine Nächte bisher aussahen: Wie viel der Zeit im Bett hast du geschlafen, und wie viel lagst du wach?',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Jetzt kommt der wichtigste Schritt.',
+            OwlLine(
+              'Du hast deine Nächte aufgeschrieben, und jetzt machen wir etwas daraus. Heute planen wir dein Schlaffenster. Das ist der wichtigste Schritt im ganzen Training, deshalb nehmen wir uns Zeit dafür.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Bei deiner wachen Zeit im Bett setzen wir an.',
+            OwlLine(
+              'In deinen letzten {averagedNights} Nächten hast du im Schnitt {avgSleep} geschlafen. Wach im Bett warst du durchschnittlich {avgAwakeInBed}. Genau bei dieser wachen Zeit setzen wir an.',
+              mood: OwlMood.thinking,
+              fallback: OwlLine(
+                'Schauen wir zuerst auf deine Nächte. Wie viel hast du geschlafen, und wie lange hast du wach im Bett gelegen? Genau bei dieser wachen Zeit setzen wir an.',
+                mood: OwlMood.thinking,
+              ),
+            ),
+          ),
+          TalkSection(
+            'So lange im Bett, wie du im Moment schläfst.',
+            OwlLine(
+              'Die Idee kennst du schon aus Modul 1. Eine Zeit lang verbringst du nur so viel Zeit im Bett, wie du im Moment tatsächlich schläfst. Fachleute nennen das Bettzeitrestriktion. Sie ist einer der wichtigsten Bausteine, wenn Schlafprobleme behandelt werden.',
+            ),
+          ),
+          TalkSection(
+            'Jeder Balken ist eine Nacht.',
+            OwlLine(
+              'Unten siehst du deine Nächte als Balken. Die ganze Länge ist die Zeit im Bett. Der gefüllte Teil ist Schlaf, der helle Teil ist Wachliegen. Schau mal, in welchen Nächten der helle Teil besonders groß ist.',
+              mood: OwlMood.curious,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Der helle Teil jedes Balkens ist die Zeit, die du wach im Bett liegst. Diesen Teil wollen wir kleiner machen.',
+        ),
+      ),
       owl: OwlLine(
         'In deinen letzten {averagedNights} Nächten lagst du im Schnitt {avgAwakeInBed} wach im Bett.',
         mood: OwlMood.thinking,
         fallback: OwlLine(
           'Schauen wir gemeinsam auf deine Nächte. Wie viel Zeit davon warst du wach im Bett?',
           mood: OwlMood.thinking,
-        ),
-        simpler: OwlLine(
-          'Der helle Teil jedes Balkens ist wache Zeit im Bett. Die wollen wir verkleinern.',
         ),
       ),
       activity: DiaryInsightActivity(
@@ -95,14 +138,47 @@ const sleepWindowModule = KnowledgeModule(
         'Wer schlecht schläft, geht oft früher ins Bett oder bleibt morgens länger liegen, um Schlaf nachzuholen. Dadurch wächst aber vor allem die Zeit, in der man wach liegt.',
         'Mit einem Schlaffenster baut sich bis zum Abend mehr Schlafdruck auf. Du schläfst leichter ein, wachst seltener auf, und der Schlaf wird dichter.',
         // TODO(fachlich): Zeitangabe „nach ein bis zwei Wochen“ prüfen.
-        'In den ersten ein bis zwei Wochen bist du tagsüber oft müder. Das ist ein erwartbarer Teil des Weges und meist vorübergehend. Sobald dein Schlaf dichter ist, wird das Fenster schrittweise wieder länger.',
+        // Quelle: Maurer et al. 2021 (Schlafdauer nach der Behandlung
+        // unverändert); Kyle et al. 2014 (anfangs kürzerer Schlaf).
+        'In den ersten ein bis zwei Wochen bist du tagsüber oft müder, und vielleicht schläfst du erst einmal etwas weniger. Das ist ein erwartbarer Teil des Weges und meist vorübergehend. Sobald dein Schlaf dichter ist, wird das Fenster schrittweise wieder länger.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Mehr Zeit im Bett ist meist mehr Wachliegen.',
+            OwlLine(
+              'Nehmen wir noch einmal Jonas. Er liegt acht Stunden im Bett und schläft davon sechs. Zwei Stunden liegt er also wach, und das fast jede Nacht. Würde er noch früher ins Bett gehen, würde er vor allem noch länger wach liegen.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Länger auf sein heißt mehr Schlafdruck.',
+            OwlLine(
+              'Verkürzt er seine Zeit im Bett, ist er abends länger auf. So sammelt sich mehr Schlafdruck an. Er schläft leichter ein, wacht seltener auf, und sein Schlaf wird dichter.',
+            ),
+          ),
+          TalkSection(
+            'Am Anfang bist du müder.',
+            OwlLine(
+              'Das kostet am Anfang Kraft. In den ersten ein bis zwei Wochen bist du tagsüber oft müder, und vielleicht schläfst du erst einmal etwas weniger. Meist lässt das wieder nach. Sobald dein Schlaf dichter ist, wird das Fenster Schritt für Schritt länger.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Probier es mit dem Regler aus.',
+            OwlLine(
+              'Probier es gleich aus. Verkürz Jonas’ Zeit im Bett mit dem Regler und achte auf die wache Zeit. In der Übung bleibt sein Schlaf gleich lang, damit du den Unterschied gut siehst. In Wirklichkeit kann er am Anfang etwas kürzer sein.',
+              mood: OwlMood.curious,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Kürzer im Bett heißt vor allem: weniger Wachliegen. Am Anfang schläfst du vielleicht etwas weniger, dafür bald fester.',
+        ),
+      ),
       owl: OwlLine(
         'Probier den Regler aus. Achte darauf, was mit der wachen Zeit im Bett passiert.',
         mood: OwlMood.curious,
-        simpler: OwlLine(
-          'Kürzer im Bett heißt nicht weniger Schlaf, sondern weniger Wachliegen.',
-        ),
       ),
       activity: SleepWindowActivity(
         title: 'Das Schlaffenster ausprobieren',
@@ -124,6 +200,40 @@ const sleepWindowModule = KnowledgeModule(
         'Jetzt planen wir dein Schlaffenster gemeinsam. Zuerst ein paar Fragen zur Sicherheit, dann wählst du deine feste Aufstehzeit, und zum Schluss legst du dein Bettzeit-Ziel fest.',
         'Du entscheidest. Ich mache einen Vorschlag, und du kannst etwas mehr Zeit wählen. Ohne deine Bestätigung beginnt nichts.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Zuerst ein paar Fragen zur Sicherheit.',
+            OwlLine(
+              'Jetzt planen wir gemeinsam. Zuerst stelle ich dir ein paar Fragen zu deiner Sicherheit. Für manche Menschen passt ein Schlaffenster nicht, etwa bei einer Epilepsie oder einer bipolaren Störung. Antworte bitte ehrlich, das schützt dich. Gespeichert werden diese Antworten nicht.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Dann wählst du deine feste Aufstehzeit.',
+            OwlLine(
+              'Danach wählst du eine feste Aufstehzeit. Nimm eine Uhrzeit, die du wirklich an allen sieben Tagen schaffst, auch am Wochenende. Daran richtet sich alles andere aus.',
+            ),
+          ),
+          TalkSection(
+            'Daraus ergibt sich deine Zubettgehzeit.',
+            OwlLine(
+              'Dann schlage ich dir ein Bettzeit-Ziel vor. Es richtet sich danach, wie viel du im Moment schläfst, und ist nie kürzer als fünf Stunden. Ein Beispiel: Bei sechs Stunden Bettzeit und Aufstehen um halb sieben gehst du frühestens um halb eins ins Bett.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Du entscheidest.',
+            OwlLine(
+              'Du kannst auch etwas mehr Zeit wählen. Und wenn du noch kein Schlaffenster möchtest, machst du erst einmal nur mit der festen Aufstehzeit weiter. Ohne deine Bestätigung beginnt nichts.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Du beantwortest ein paar Fragen und suchst dir eine Aufstehzeit aus. Ich rechne dir vor, wann du ins Bett gehen kannst. Und du sagst, ob du das so möchtest.',
+        ),
+      ),
       owl: OwlLine(
         'Nimm dir für die Fragen einen Moment Zeit. Ehrliche Antworten schützen dich.',
         mood: OwlMood.comforting,
@@ -142,19 +252,57 @@ const sleepWindowModule = KnowledgeModule(
     KnowledgeSlide(
       title: 'Die Grundregeln',
       paragraphs: [
-        // Quelle: Reizkontrolle nach Bootzin, AWMF 2025 und Edinger et al. 2021.
-        'Damit das Schlaffenster wirkt, gehören ein paar Regeln dazu. Sie stammen aus der Reizkontrolle, einem weiteren Kernbaustein der KVT-I.',
-        'Geh frühestens zu deiner Zubettgehzeit ins Bett, und erst, wenn du schläfrig bist. Müde allein reicht nicht; schläfrig heißt, dass dir die Augen zufallen.',
+        // Quelle: Stimuluskontrolle nach Bootzin, AWMF 2025 und Edinger et al. 2021.
+        'Damit das Schlaffenster wirkt, gehören ein paar Regeln dazu. Fachlich heißen sie Stimuluskontrolle und sind ein weiterer Kernbaustein der KVT-I. Sie helfen dir auch dann, wenn du ohne Schlaffenster weitermachst.',
+        'Geh frühestens zu deiner Zubettgehzeit ins Bett, und erst, wenn du schläfrig bist. Müde allein reicht nicht. Schläfrig heißt, dass dir die Augen zufallen.',
         // TODO(fachlich): „etwa eine Viertelstunde“ als Faustregel prüfen.
         'Wenn du nicht einschlafen kannst oder nachts länger wach liegst, steh auf. Als Faustregel gilt etwa eine Viertelstunde, geschätzt, ohne auf die Uhr zu schauen. Geh in einen anderen Raum und mach etwas Ruhiges bei gedämpftem Licht. Zurück ins Bett geht es, wenn du wieder schläfrig bist.',
+        getUpRuleCaution,
         'Steh jeden Tag zur festen Aufstehzeit auf, auch am Wochenende und nach einer schlechten Nacht. Und leg dich tagsüber möglichst nicht hin.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Erst ins Bett, wenn du schläfrig bist.',
+            OwlLine(
+              'Zu deinen neuen Zeiten gehören ein paar Regeln. Sie helfen dir auch ohne Schlaffenster. Die erste: Geh nicht vor deiner Zubettgehzeit ins Bett, und auch dann erst, wenn du schläfrig bist. Schläfrig heißt, dass dir die Augen zufallen. Erschöpft zu sein reicht noch nicht.',
+            ),
+          ),
+          TalkSection(
+            'Liegst du lange wach, steh auf.',
+            OwlLine(
+              'Die zweite Regel klingt erst einmal hart: Liegst du länger wach, steh auf. Ungefähr nach einer Viertelstunde, nach Gefühl und ohne Uhr. Mach in einem anderen Raum etwas Ruhiges bei wenig Licht. Fallen dir die Augen zu, gehst du zurück ins Bett.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Bei manchen Erkrankungen erst ärztlich fragen.',
+            OwlLine(
+              'Auch diese Regel kann am Anfang Schlaf kosten. Hast du eine Epilepsie oder eine bipolare Störung, oder schlafwandelst du, dann besprich sie bitte zuerst mit deiner Ärztin oder deinem Arzt.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Jeden Morgen zur gleichen Zeit aufstehen.',
+            OwlLine(
+              'Die dritte Regel: Steh jeden Morgen zu deiner festen Zeit auf, auch am Wochenende und nach einer schlechten Nacht. Und leg dich tagsüber möglichst nicht hin. So nimmst du genug Schlafdruck mit in den Abend.',
+            ),
+          ),
+          TalkSection(
+            'Was machst du bis zur Bettzeit?',
+            OwlLine(
+              'Deine Abende werden jetzt vielleicht länger, und das ist erst einmal ungewohnt. Überleg dir deshalb schon heute, was du bis zur Bettzeit machst. Gut sind ruhige Dinge, bei denen du nicht einnickst. Ein paar Ideen findest du hier.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Schläfrig ins Bett, raus aus dem Bett, wenn du lange wach liegst, und jeden Morgen zur gleichen Zeit aufstehen.',
+        ),
+      ),
       owl: OwlLine(
         'Überleg dir schon jetzt, was du bis zur Bettzeit machst. Dann fällt das Wachbleiben am Abend leichter.',
         mood: OwlMood.encouraging,
-        simpler: OwlLine(
-          'Schläfrig ins Bett, wach raus aus dem Bett, jeden Morgen zur gleichen Zeit aufstehen.',
-        ),
       ),
       activity: PlanActivity(
         title: 'Was mache ich bis zur Bettzeit?',
@@ -201,11 +349,45 @@ const sleepWindowModule = KnowledgeModule(
     KnowledgeSlide(
       title: 'Die ersten Wochen',
       paragraphs: [
-        'Alle sieben Nächte schaust du mit mir in einem Wochen-Check-in auf deine Werte. Ist dein Schlaf dicht genug, schlage ich vor, das Fenster um 15 Minuten zu verlängern. Du entscheidest jedes Mal selbst.',
-        // Quelle: AWMF 2025; Kyle et al. 2014 (Tagesmüdigkeit unter Schlafrestriktion).
+        'Alle sieben Nächte schaust du mit mir in einem Wochen-Check-in auf deine Werte. Hast du ein Schlaffenster und ist dein Schlaf dicht genug, schlage ich vor, es um 15 Minuten zu verlängern. Du entscheidest jedes Mal selbst.',
+        // Quelle: AWMF 2025; Kyle et al. 2014 (Tagesmüdigkeit unter Bettzeitrestriktion).
         'Wenn du tagsüber sehr müde bist, fahr nicht Auto und bediene keine gefährlichen Maschinen. Nickst du ungewollt ein, verlängere dein Fenster und sprich mit deiner Ärztin oder deinem Arzt.',
         'Bei Krankheit oder auf Reisen kannst du das Schlaffenster pausieren. Fortsetzen kannst du es jederzeit mit einem kurzen Check-in.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Einmal pro Woche schauen wir auf deine Werte.',
+            OwlLine(
+              'Ab jetzt treffen wir uns alle sieben Nächte zu einem Check-in. Hast du ein Schlaffenster und schläfst fast die ganze Zeit, die du im Bett bist, schlage ich dir eine Viertelstunde mehr vor. Du entscheidest jedes Mal selbst.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Sehr müde? Dann fahr nicht Auto.',
+            OwlLine(
+              'Das hier ist mir besonders wichtig: Wenn du tagsüber sehr müde bist, fahr nicht Auto und arbeite nicht an gefährlichen Maschinen. Nickst du ungewollt ein, verlängere dein Schlaffenster und sprich mit deiner Ärztin oder deinem Arzt.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Krank oder auf Reisen? Mach eine Pause.',
+            OwlLine(
+              'Wirst du krank oder bist du auf Reisen, kannst du dein Schlaffenster pausieren. Danach steigst du mit einem kurzen Check-in wieder ein. Und wenn mal eine Nacht nicht klappt, machst du in der nächsten einfach weiter.',
+            ),
+          ),
+          TalkSection(
+            'Helga hat es zwei Wochen lang ausprobiert.',
+            OwlLine(
+              'Helga zum Beispiel lag morgens ab vier Uhr wach und schlief im Schnitt sechs Stunden. Jetzt geht sie frühestens um Mitternacht ins Bett und steht um sechs Uhr auf. Abends hört sie im Sessel Hörbücher. Nach zwei Wochen wacht sie seltener so früh auf und bekommt eine Viertelstunde mehr.',
+              mood: OwlMood.pleased,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Halte dich an deine Zeiten, so gut es geht. Jede Woche schauen wir, ob du länger im Bett bleiben kannst. Und wenn du sehr müde bist, fahr bitte nicht Auto.',
+        ),
+      ),
       owl: OwlLine(
         'Die ersten Wochen sind die anstrengendsten. Ich begleite dich dabei.',
         mood: OwlMood.encouraging,
@@ -226,7 +408,7 @@ const sleepWindowModule = KnowledgeModule(
           OwlChoice(
             label: 'Ob ich das durchhalte',
             reply: OwlLine(
-              'Du musst nicht perfekt sein. Auch wenn es nicht jeden Tag klappt, wirkt das Schlaffenster. Im Check-in schauen wir gemeinsam, was hilft.',
+              'Du musst nicht perfekt sein. Wenn ein Tag nicht klappt, machst du am nächsten einfach weiter. Im Check-in schauen wir gemeinsam, was dir hilft.',
               mood: OwlMood.encouraging,
             ),
           ),
@@ -258,7 +440,7 @@ const sleepWindowModule = KnowledgeModule(
         QuizOption(
           text: 'Aus deiner mittleren Schlafdauer in der Ausgangswoche, nie unter 5 Stunden',
           feedback:
-              'Genau. Das Fenster passt zu dem Schlaf, den du gerade bekommst, und wird später wieder länger.',
+              'Das Fenster passt zu dem Schlaf, den du gerade bekommst, und wird später wieder länger.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -285,7 +467,7 @@ const sleepWindowModule = KnowledgeModule(
         QuizOption(
           text: 'Aufstehen, etwas Ruhiges in einem anderen Raum machen und schläfrig zurück ins Bett',
           feedback:
-              'Richtig. So bleibt das Bett ein Ort für Schlaf, nicht für Grübeln.',
+              'So bleibt das Bett ein Ort für Schlaf, nicht für Grübeln.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -307,7 +489,7 @@ const sleepWindowModule = KnowledgeModule(
         QuizOption(
           text: 'Zur festen Aufstehzeit wie an jedem anderen Tag',
           feedback:
-              'Genau. Die feste Aufstehzeit hält deine innere Uhr stabil, und die nächste Nacht wird oft besser.',
+              'Die feste Aufstehzeit hält deine innere Uhr stabil, und die nächste Nacht wird oft besser.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

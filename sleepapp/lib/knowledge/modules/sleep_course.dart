@@ -4,13 +4,13 @@ import 'm2_diary_module.dart';
 import 'm3_how_sleep_works_module.dart';
 import 'm4_why_it_persists_module.dart';
 import 'm5_sleep_window_module.dart';
+import 'm6_bed_and_sleep_module.dart';
 import 'm7_difficult_days_module.dart';
 import 'm8_thoughts_module.dart';
 import 'm9_wind_down_module.dart';
 import 'm10_habits_module.dart';
 import 'm11_staying_on_track_module.dart';
 import 'm12_my_path_module.dart';
-import 'sleep_behavior_module.dart';
 
 // Ablauf nach einer CBT-I-Behandlung: beobachten → verstehen → Schlaffenster
 // starten → begleitend weitere Werkzeuge (AWMF S3 Insomnie 2025; Edinger et
@@ -34,15 +34,15 @@ const sleepCourse = CourseDefinition(
       id: 'm1-welcome',
       title: 'Willkommen',
       preview:
-          'Elli stellt sich vor, du erfährst, wie der Kurs abläuft, und legst '
-          'deine Ziele fest.',
+          'Warum du wach liegst, was das Training dagegen tut und worauf es '
+          'bei dir besonders ankommt.',
       unlock: AlwaysUnlocked(),
       module: welcomeModule,
     ),
     ModuleStep(
       number: 2,
       id: 'm2-diary',
-      title: 'Dein Schlafprotokoll',
+      title: 'Dein Schlaftagebuch',
       preview:
           'Warum das Tagebuch dein wichtigstes Werkzeug ist – mit einem '
           'geführten Probe-Eintrag.',
@@ -104,7 +104,7 @@ const sleepCourse = CourseDefinition(
         AfterStep(sleepWindowStepId),
         NewDiaryEntries(2, sinceStep: sleepWindowStepId),
       ]),
-      module: sleepBehaviorModule,
+      module: bedAndSleepModule,
     ),
     ModuleStep(
       number: 7,

@@ -1,6 +1,6 @@
 # SleepAI — Schlaf neu erleben
 
-SleepAI ist eine Flutter-App mit Startseite, Schlaftracker, Schlafkurs und
+SleepAI ist eine Flutter-App mit Startseite, Schlaftagebuch, Schlafkurs und
 Einstellungen. Die Oberfläche ist deutschsprachig und
 spricht dich mit „du“ an. Das ruhige, helle Design ist Standard; der dunkle
 Lavendel-Abendmodus ist eine augenschonende Alternative. Der Waldhintergrund
@@ -17,7 +17,9 @@ geschätzte Gesamtdauer nächtlicher Wachphasen, endgültiges Aufwachen,
 Aufstehen sowie Schlafqualität und Erholung (je 1–5). Optional kommen
 Nickerchen, Koffein nach 14 Uhr, Alkohol am Abend und eine Notiz dazu.
 Minutenwerte sind Schätzungen; nachts auf die Uhr zu schauen ist nicht nötig.
-Das Formular übernimmt die Werte des letzten Eintrags. Pro Nacht gibt es einen
+Das Formular übernimmt die Werte des letzten Eintrags. „Licht aus“
+folgt dem Zubettgehen und „Aufgestanden“ dem Aufwachen, bis man das Feld im
+Eintrag selbst einstellt; beim Bearbeiten bleiben abweichende Zeiten stehen. Pro Nacht gibt es einen
 Eintrag; neue Nächte lassen sich bis drei Nächte rückwirkend eintragen,
 vorhandene Einträge bleiben in der Historie bearbeitbar. Eine Nacht ist nach
 ihrem Abend datiert („Nacht vom 8. auf 9.“).
@@ -45,10 +47,10 @@ darauf hin, wenn eine Periode beide Arten von Einträgen enthält.
 Das Bettzeit-Ziel entsteht in Modul 5 gemeinsam mit Elli. Zuerst zeigt Elli
 deine Ausgangswoche: die neuesten 7 gültigen Nächte aus den letzten 14 Tagen,
 je Nacht Zeit im Bett und Schlafdauer. Dann folgen Sicherheitsfragen, etwa zu
-beruflichem Fahren, bipolarer Störung, Epilepsie, Schwangerschaft,
-Schichtarbeit, Verdacht auf Schlafapnoe und starker Tagesschläfrigkeit. Bei
-einem Ja empfiehlt Elli ärztliche Rücksprache und bietet den Weg ohne
-Schlaffenster an: feste Aufstehzeit und Reizkontrolle. Wer das Schlaffenster
+beruflichem Fahren, bipolarer Störung, Epilepsie, Schlafwandeln,
+Schwangerschaft, Schichtarbeit, Verdacht auf Schlafapnoe und starker
+Tagesschläfrigkeit. Bei einem Ja empfiehlt Elli ärztliche Rücksprache und bietet den Weg ohne
+Schlaffenster an: feste Aufstehzeit und Stimuluskontrolle. Wer das Schlaffenster
 starten möchte, wählt eine feste Aufstehzeit, auch für das Wochenende.
 
 Elli schlägt dann ein Ziel vor: die mittlere Schlafdauer der Ausgangswoche,
@@ -56,7 +58,7 @@ auf 15 Minuten gerundet, zwischen 5 und 10 Stunden. Daraus ergibt sich die
 früheste Zubettgehzeit. Du bestätigst aktiv oder wählst mehr Zeit, nie
 weniger. Ein Ziel aus einer früheren App-Version erscheint nur als Vergleich.
 
-Im Schlaftracker wird das Ziel nur angezeigt. Dort und im Kurs lässt sich das
+Im Schlaftagebuch wird das Ziel nur angezeigt. Dort und im Kurs lässt sich das
 Schlaffenster pausieren, etwa bei Krankheit oder auf Reisen. Fortgesetzt wird
 es mit einem kurzen Check-in, in dem du das Ziel bestätigst oder verlängerst.
 Die Wochen-Check-ins zählen ab dem Fortsetzen neu.
@@ -93,14 +95,16 @@ Schritte öffnen sich über Einträge im Schlaftagebuch; gesperrte Schritte sind
 mit Vorschau und freundlichem Fortschritt sichtbar, und was einmal offen ist,
 bleibt offen. Alle zwölf Module sind ausgearbeitet:
 
-1. Willkommen: Nachttyp, Ziele, Sicherheitscheck
-2. Schlafprotokoll mit geführtem Probe-Eintrag
+1. Willkommen: das Training im Überblick, Beispielverlauf „Maras Wochen“,
+   sechs Fragen zum eigenen Schlaf, Sicherheitscheck, Schwerpunkt und Ziele
+2. Schlaftagebuch mit geführtem Probe-Eintrag
 3. Wie Schlaf funktioniert: Schlafdruck, innere Uhr, Schlafphasen,
    Mythen-Check zur Schlafdauer
 4. Warum Schlafprobleme bleiben: 3-P-Modell, eigene aufrechterhaltende
    Faktoren, Kreislauf
 5. Schlaffenster: Ausgangswoche, Einrichtung mit Sicherheitsfragen
-6. Bett und Schlaf neu verbinden
+6. Bett und Schlaf neu verbinden: müde oder schläfrig, ein Platz für wache
+   Zeiten, Beispielnacht
 7. Durch schwierige Tage: der Tag nach einer schlechten Nacht, Müdigkeit
    und Autofahren
 8. Gedanken und Sorgen: Gedanken prüfen, Erholung nach kürzeren Nächten aus
@@ -117,9 +121,16 @@ begleiten drei Personen durch den Kurs: Mara grübelt nachts, Jonas schläft
 seit einem Jobwechsel schlecht ein, und Helga (67) wacht zu früh auf. Jedes
 Beispiel endet mit konkreten Lösungsschritten.
 
+Die sechs Fragen in Modul 1 lassen sich einzeln überspringen. Aus den
+Antworten leitet SleepAI höchstens zwei Schwerpunkte ab: Einschlafen,
+Durchschlafen, Gedanken oder Tage. Passende Module tragen dann das Abzeichen
+„Für dich wichtig“, und passende Tipps stehen im Check-in vorn. Der
+Schwerpunkt sperrt nichts und ist keine Diagnose. Beim „Ersten Blick“ wird er
+mit dem Schlaftagebuch verglichen und auf Wunsch angepasst.
+
 Elli, eine Eule, führt durch jedes Modul. Ihr Text steht immer vollständig in
-der Sprechblase. Auf Wunsch liest sie ihre Sätze mit der Sprachausgabe des
-Geräts vor. Das ist ausgeschaltet, bis du in Modul 1, über den
+der Sprechblase. Auf Wunsch liest sie ihre Sätze vor
+(siehe „Ellis Stimme“). Das ist ausgeschaltet, bis du in Modul 1, über den
 Lautsprecher-Knopf oder in den Einstellungen zustimmst. Elli spricht nur,
 solange ihre Seite sichtbar ist, und hört beim Blättern, Schließen und im
 Hintergrund auf. Ohne deutsche Stimme bleibt sie beim Text. Sie stellt Fragen
@@ -130,7 +141,7 @@ zeigt sie statische Posen ohne Atmen, Blinzeln und Schnabelbewegung.
 
 Jede Übung nennt ihr Lernziel. Die Animationen laufen nicht automatisch zum
 nächsten Inhalt. Nach jedem Modul folgen Verständnisfragen mit unterstützendem
-Feedback. Kursfortschritt, Ziele, eigene Faktoren aus Modul 4, Notizen
+Feedback. Kursfortschritt, Antworten zum eigenen Schlaf, Ziele, eigene Faktoren aus Modul 4, Notizen
 (Grübelzeit, Pufferzeit, Erste-Hilfe-Karte) und Vorlese-Einstellung werden
 nur lokal gespeichert. Notizen auszufüllen ist freiwillig. Die Antworten im
 Sicherheitscheck und im Rückblick auf die Ziele werden nicht gespeichert. Ein
@@ -188,6 +199,33 @@ erhalten. Ein früheres Bettzeit-Ziel wird nicht übernommen, sondern in Modul 5
 nur als Vorschlag gezeigt (nie unter 5 Stunden). Der alte Merkzettel wird nicht
 übertragen.
 
+## Ellis Stimme
+
+Folien mit Vortrag (bisher Module 1 bis 6) gibt es zum Anhören und zum Lesen. Beim
+Anhören trägt Elli den Inhalt in kurzen Abschnitten vor, und auf dem
+Bildschirm steht die Kernaussage. Pause, Wiederholen und „Erklär's mir
+einfacher“ gehören dazu; zur nächsten Folie geht es nur von Hand. Die Wahl
+wird gespeichert. Ohne Stimme erscheint der volle Text, und mit Screenreader
+startet Elli nicht von selbst.
+
+Elli spielt zuerst mitgelieferte Aufnahmen ab (`assets/voice/`). Fehlt eine,
+spricht die Sprachausgabe des Geräts. Das Tempo lässt sich in den
+Einstellungen wählen. Zur Laufzeit geht kein Text ins Netz: Die Aufnahmen
+werden vorab auf dem Entwicklungsrechner mit Google Cloud Text-to-Speech
+erzeugt. Sätze mit eigenen Werten setzt Elli aus festen Stücken und
+Bausteinen wie „82 Prozent“ zusammen.
+
+```shell
+flutter test tool/export_voice_script_test.dart
+# nur ein Modul: --dart-define=MODULE=m3-how-sleep-works
+dart run tool/generate_voice.dart --samples    # Hörproben
+dart run tool/generate_voice.dart --dry-run    # zählt nur
+dart run tool/generate_voice.dart --voice NAME --prune
+```
+
+Der API-Schlüssel liegt außerhalb des Repositorys in
+`%USERPROFILE%\.sleepai\google_tts_api_key` oder in `GOOGLE_TTS_API_KEY`.
+
 ## Wochenrückblick und Datenschutz
 
 Der Wochenrückblick fasst bis zu sieben zuletzt erfasste Nächte zusammen:
@@ -209,9 +247,9 @@ Anführungszeichen korrekt erscheinen. Erst nach der Erstellung wird die Teilen-
 Geräts geöffnet; SleepAI versendet den Bericht nicht automatisch.
 
 SleepAI enthält keine Werbung. Schlafdaten werden lokal auf dem Gerät
-gespeichert. Über die Einstellungen lassen sich Schlafprotokolle und
-Bettzeit-Ziel, Kursfortschritt und Kursnotizen nach Bestätigung
-dauerhaft löschen; die Design-Einstellung bleibt erhalten. Die lokale
+gespeichert. Über die Einstellungen lassen sich Tagebucheinträge,
+Bettzeit-Ziel, Kursfortschritt, Angaben zum eigenen Schlaf und Kursnotizen
+nach Bestätigung dauerhaft löschen; die Design-Einstellung bleibt erhalten. Die lokale
 Speicherung allein bedeutet nicht, dass die Daten auf dem Gerät verschlüsselt
 sind.
 
@@ -225,7 +263,7 @@ gezielt auswählen.
 Die Oberfläche ist für große Systemschrift ausgelegt. Widget-Tests prüfen
 alle zwölf Module im hellen und dunklen Modus sowie mit doppelter Schriftgröße
 auf einem kleinen Bildschirm (360 × 780). Ebenfalls geprüft werden
-Kursübersicht, Check-in, Tracker mit Eintrag, Historie und Statistik sowie die
+Kursübersicht, Check-in, Schlaftagebuch mit Eintrag, Historie und Statistik sowie die
 Einstellungen. Bei reduzierter Bewegung bleiben Hintergrund und Animationen
 still, und nichts geht von selbst weiter. Diagramme haben eine Textalternative
 als Liste.

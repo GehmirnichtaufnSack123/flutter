@@ -5,6 +5,7 @@ import 'package:schlaf_tracker/knowledge/checkin/check_in_model.dart';
 import 'package:schlaf_tracker/knowledge/checkin/diary_metrics.dart';
 import 'package:schlaf_tracker/knowledge/checkin/tips.dart';
 import 'package:schlaf_tracker/knowledge/course/check_in_record.dart';
+import 'package:schlaf_tracker/knowledge/course/sleep_focus.dart';
 import 'package:schlaf_tracker/knowledge/course/course_progress.dart';
 import 'package:schlaf_tracker/sleep_entry.dart';
 import 'package:schlaf_tracker/sleep_report.dart';
@@ -244,6 +245,24 @@ void main() {
     test('wählt höchstens drei passende Tipps, wichtigste zuerst', () {
       final tips = selectTips(library, _context(const []));
       expect(tips.map((tip) => tip.id), ['high-a', 'high-b', 'mid']);
+    });
+
+    test('ein passender Tipp zum eigenen Schwerpunkt kommt zuerst', () {
+      const thoughts = CourseTip(
+        id: 'focus',
+        title: 'Titel',
+        text: 'Text',
+        source: 'Quelle',
+        condition: TipAlways(),
+        focuses: {SleepFocus.thoughts},
+      );
+      List<String> ids(Set<SleepFocus> focuses) => selectTips(
+        [...library, thoughts],
+        TipContext(nights: const [], focuses: focuses),
+      ).map((tip) => tip.id).toList();
+
+      expect(ids({SleepFocus.thoughts}), ['focus', 'high-a', 'high-b']);
+      expect(ids({SleepFocus.days}), ['high-a', 'high-b', 'mid']);
     });
 
     test('Tipps vom letzten Check-in kommen erst, wenn nichts anderes passt', () {

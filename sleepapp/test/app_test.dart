@@ -13,7 +13,7 @@ void main() {
   });
 
   testWidgets(
-    'große Schrift auf kleinem Bildschirm: Tracker, Eintrag, Kurs, Einstellungen',
+    'große Schrift auf kleinem Bildschirm: Schlaftagebuch, Eintrag, Kurs, Einstellungen',
     (tester) async {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1;
@@ -39,8 +39,8 @@ void main() {
       // Startseite einmal ganz durchscrollen.
       await scrollThrough();
 
-      // Tracker: Statistik und Historie, dann das Formular für die neue Nacht.
-      await _openDestination(tester, 'Schlaftracker');
+      // Schlaftagebuch: Statistik und Historie, dann das Formular für die neue Nacht.
+      await _openDestination(tester, 'Schlaftagebuch');
       await tester.tap(find.text('Statistik'));
       await tester.pump(const Duration(milliseconds: 500));
       await scrollThrough();
@@ -79,7 +79,7 @@ void main() {
     expect(find.text('Wann ärztliche Abklärung sinnvoll ist'), findsOneWidget);
     expect(find.textContaining('Telefonseelsorge'), findsOneWidget);
 
-    await _openDestination(tester, 'Schlaftracker');
+    await _openDestination(tester, 'Schlaftagebuch');
     expect(find.text('Neue Nacht erfassen'), findsOneWidget);
 
     await tester.tap(find.text('Statistik'));
@@ -118,7 +118,7 @@ void main() {
       });
       await tester.pumpWidget(const SleepTrackerApp());
       await tester.pump(const Duration(seconds: 1));
-      await _openDestination(tester, 'Schlaftracker');
+      await _openDestination(tester, 'Schlaftagebuch');
       await tester.tap(find.text('Statistik'));
       await tester.pump(const Duration(milliseconds: 600));
 
@@ -132,7 +132,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('CBT-I kurz erklärt').hitTestable());
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('CBT-I & Schlafrestriktion'), findsOneWidget);
+      expect(find.text('CBT-I & Bettzeitrestriktion'), findsOneWidget);
     },
   );
 
@@ -189,48 +189,53 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   });
 
-  testWidgets('Löschen muss bestätigt werden und aktualisiert den Tracker', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({
-      'sleepThemeMode': 'dark',
-      'sleepEntries':
-          '[{"id":1,"date":"2026-01-01","bedTime":"23:00",'
-          '"sleepTime":"23:20","wakeTime":"07:00","awakePeriods":[10],'
-          '"comment":"","bedTargetAtEntry":360}]',
-      'sleepBedTargetState': '{"minutes":375,"lastIncreaseDate":"2026-01-01"}',
-      'sleepKnowledgeCompletedModules': ['start'],
-      'sleepKnowledgePlanSteps': ['Die Uhr nachts außer Sicht stellen'],
-      'sleepKnowledgeCertificateDate': '2026-01-01T10:00:00.000',
-      'sleepKnowledgeLatestScore': 8,
-    });
-    await tester.pumpWidget(const SleepTrackerApp());
-    await tester.pump(const Duration(seconds: 1));
-    await _openDestination(tester, 'Einstellungen');
+  testWidgets(
+    'Löschen muss bestätigt werden und aktualisiert das Schlaftagebuch',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'sleepThemeMode': 'dark',
+        'sleepEntries':
+            '[{"id":1,"date":"2026-01-01","bedTime":"23:00",'
+            '"sleepTime":"23:20","wakeTime":"07:00","awakePeriods":[10],'
+            '"comment":"","bedTargetAtEntry":360}]',
+        'sleepBedTargetState':
+            '{"minutes":375,"lastIncreaseDate":"2026-01-01"}',
+        'sleepKnowledgeCompletedModules': ['start'],
+        'sleepKnowledgePlanSteps': ['Die Uhr nachts außer Sicht stellen'],
+        'sleepKnowledgeCertificateDate': '2026-01-01T10:00:00.000',
+        'sleepKnowledgeLatestScore': 8,
+      });
+      await tester.pumpWidget(const SleepTrackerApp());
+      await tester.pump(const Duration(seconds: 1));
+      await _openDestination(tester, 'Einstellungen');
 
-    await _scrollTo(tester, 'Schlafdaten löschen');
-    await tester.ensureVisible(find.text('Schlafdaten löschen'));
-    await tester.pump();
-    await tester.tap(find.text('Schlafdaten löschen').hitTestable());
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Schlafdaten löschen?'), findsOneWidget);
-    await tester.tap(find.text('Daten löschen'));
-    await tester.pump(const Duration(milliseconds: 600));
+      await _scrollTo(tester, 'Schlafdaten löschen');
+      await tester.ensureVisible(find.text('Schlafdaten löschen'));
+      await tester.pump();
+      await tester.tap(find.text('Schlafdaten löschen').hitTestable());
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Schlafdaten löschen?'), findsOneWidget);
+      await tester.tap(find.text('Daten löschen'));
+      await tester.pump(const Duration(milliseconds: 600));
 
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getString('sleepEntries'), isNull);
-    expect(preferences.getString('sleepBedTargetState'), isNull);
-    expect(preferences.getStringList('sleepKnowledgeCompletedModules'), isNull);
-    expect(preferences.getStringList('sleepKnowledgePlanSteps'), isNull);
-    expect(preferences.getString('sleepKnowledgeCertificateDate'), isNull);
-    expect(preferences.getInt('sleepKnowledgeLatestScore'), isNull);
-    expect(preferences.getString('sleepThemeMode'), 'dark');
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString('sleepEntries'), isNull);
+      expect(preferences.getString('sleepBedTargetState'), isNull);
+      expect(
+        preferences.getStringList('sleepKnowledgeCompletedModules'),
+        isNull,
+      );
+      expect(preferences.getStringList('sleepKnowledgePlanSteps'), isNull);
+      expect(preferences.getString('sleepKnowledgeCertificateDate'), isNull);
+      expect(preferences.getInt('sleepKnowledgeLatestScore'), isNull);
+      expect(preferences.getString('sleepThemeMode'), 'dark');
 
-    await _openDestination(tester, 'Schlaftracker');
-    expect(find.text('Neue Nacht erfassen'), findsOneWidget);
-    await _openDestination(tester, 'Schlafkurs');
-    expect(find.text('0 von 15 Schritten abgeschlossen'), findsOneWidget);
-  });
+      await _openDestination(tester, 'Schlaftagebuch');
+      expect(find.text('Neue Nacht erfassen'), findsOneWidget);
+      await _openDestination(tester, 'Schlafkurs');
+      expect(find.text('0 von 15 Schritten abgeschlossen'), findsOneWidget);
+    },
+  );
 
   testWidgets('Abendmodus wird umgeschaltet und gespeichert', (tester) async {
     await tester.pumpWidget(const SleepTrackerApp());
@@ -269,13 +274,34 @@ void main() {
     await tester.pumpWidget(const SleepTrackerApp());
     await tester.pump(const Duration(seconds: 1));
 
-    await _openDestination(tester, 'Schlaftracker');
-    await tester.tap(find.text('CBT-I & Schlafrestriktion verstehen'));
+    await _openDestination(tester, 'Schlaftagebuch');
+    await tester.tap(find.text('CBT-I & Bettzeitrestriktion verstehen'));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('CBT-I & Schlafrestriktion'), findsOneWidget);
+    expect(find.text('CBT-I & Bettzeitrestriktion'), findsOneWidget);
     expect(find.text('Dein Bettzeit-Ziel'), findsOneWidget);
     expect(find.text('Verstanden'), findsOneWidget);
+  });
+
+  testWidgets('Sprechtempo lässt sich einstellen und wird gespeichert', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SleepTrackerApp());
+    await tester.pump(const Duration(seconds: 1));
+    await _openDestination(tester, 'Einstellungen');
+    await _scrollTo(tester, 'Probe hören');
+
+    await tester.ensureVisible(find.text('Zügiger'));
+    await tester.pump();
+    await tester.tap(find.text('Zügiger'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final preferences = await SharedPreferences.getInstance();
+    final progress = jsonDecode(
+      preferences.getString('course_progress')!,
+    ) as Map<String, dynamic>;
+    expect(progress['speechPace'], 'brisk');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Uhrzeit öffnet getrennte Stunden- und Minutenfelder', (
@@ -284,7 +310,7 @@ void main() {
     await tester.pumpWidget(const SleepTrackerApp());
     await tester.pump(const Duration(seconds: 1));
 
-    await _openDestination(tester, 'Schlaftracker');
+    await _openDestination(tester, 'Schlaftagebuch');
     await tester.ensureVisible(find.text('23:00'));
     await tester.pump();
     await tester.tap(find.text('23:00'));

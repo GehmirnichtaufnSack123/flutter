@@ -11,13 +11,13 @@ const _sampleNight = PracticeNight(
   outOfBedTime: '06:45',
 );
 
-/// M2 Dein Schlafprotokoll: Warum das Tagebuch das wichtigste Werkzeug ist,
+/// M2 Dein Schlaftagebuch: Warum das Tagebuch das wichtigste Werkzeug ist,
 /// „Schätzen statt messen“, ein geführter Probe-Eintrag und die Kennzahlen.
 /// Gerechnet wird wie im Tagebuch nach dem Consensus Sleep Diary
 /// (Carney et al. 2012).
 const diaryModule = KnowledgeModule(
   id: 'm2-diary',
-  title: 'Dein Schlafprotokoll',
+  title: 'Dein Schlaftagebuch',
   subtitle: 'Warum das Tagebuch dein wichtigstes Werkzeug ist',
   estimatedMinutes: 10,
   slides: [
@@ -30,15 +30,39 @@ const diaryModule = KnowledgeModule(
         'Das Tagebuch in SleepAI folgt dem Consensus Sleep Diary, einem international abgestimmten Standard aus der Schlafforschung. Es fragt nur das Nötigste ab.',
         'Später planst du mit diesen Daten dein Schlaffenster, und in den Check-ins siehst du, was sich verändert. Je regelmäßiger du einträgst, desto klarer wird das Bild. Einzelne vergessene Tage sind kein Problem.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Dein Tagebuch ist unsere gemeinsame Grundlage.',
+            OwlLine(
+              'Alles beginnt mit Beobachten. Dafür gibt es das Schlaftagebuch, es ist unsere gemeinsame Grundlage. Aus deinen Nächten planen wir später dein Schlaffenster, und in den Check-ins sehen wir, was sich verändert.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Es zeigt, was im Kopf leicht verschwimmt.',
+            OwlLine(
+              'Nach einer schlechten Woche denkt man schnell: Ich schlafe ja nie. Das Tagebuch zeigt oft ein genaueres Bild. Wie viele Nächte waren wirklich schwierig? Und was war an den besseren Nächten anders?',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Nur das Nötigste, und Lücken sind erlaubt.',
+            OwlLine(
+              'Die Fragen folgen einem Standard aus der Schlafforschung. Es wird nur das Nötigste abgefragt. Und wenn du mal einen Tag vergisst, ist das kein Problem.',
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Jeden Morgen schreibst du kurz auf, wie die Nacht war. So sehen wir, was bei dir los ist und ob es besser wird.',
+        ),
+      ),
       owl: OwlLine(
         'Dein Schlaftagebuch ist unsere gemeinsame Grundlage. Bisher hast du {nightCount} eingetragen.',
         mood: OwlMood.encouraging,
         fallback: OwlLine(
           'Dein Schlaftagebuch ist unsere gemeinsame Grundlage. Ab morgen früh füllt es sich.',
           mood: OwlMood.encouraging,
-        ),
-        simpler: OwlLine(
-          'Jeden Morgen kurz aufschreiben, wie die Nacht war. Daraus lernen wir beide am meisten.',
         ),
       ),
     ),
@@ -51,12 +75,37 @@ const diaryModule = KnowledgeModule(
         'Der Blick auf die Uhr kann sogar schaden. Wer nachts die Uhrzeit sieht, fängt leicht an zu rechnen, wie viel Schlaf noch bleibt. Das macht wach und angespannt. Deshalb raten Fachleute, die Uhr nachts außer Sichtweite zu stellen.',
         'Wie du deine Nacht erlebst, zählt auch inhaltlich. Bei Insomnie gehört das Erleben des Schlafs zum Problem dazu und wird in der Behandlung ernst genommen.',
       ],
-      owl: OwlLine(
-        'Schätzen reicht. Niemand erwartet von dir, nachts die Minuten zu zählen.',
-        mood: OwlMood.comforting,
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Eine Schätzung am Morgen reicht völlig.',
+            OwlLine(
+              'Vielleicht fragst du dich, wie genau deine Angaben sein müssen. Gar nicht so genau. Eine Schätzung am Morgen reicht völlig. Ungefähr eine halbe Stunde wach, mehr brauchen wir nicht.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Der Blick auf die Uhr macht eher wach.',
+            OwlLine(
+              'Schau nachts lieber nicht auf die Uhr. Wer die Uhrzeit sieht, fängt leicht an zu rechnen: Nur noch vier Stunden bis zum Wecker. Das spannt an und macht wach. Stell die Uhr am besten so, dass du sie vom Bett aus nicht sehen kannst.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            'Wie du die Nacht erlebst, zählt.',
+            OwlLine(
+              'Wichtig ist auch, wie du deine Nacht erlebt hast. Hat sie sich schlecht angefühlt, darf das genau so ins Tagebuch. Überleg jetzt mal, was du Jonas raten würdest. Er ist gerade mitten in der Nacht aufgewacht.',
+              mood: OwlMood.curious,
+            ),
+          ),
+        ],
         simpler: OwlLine(
           'Nachts nicht auf die Uhr schauen. Morgens grob schätzen, das genügt.',
         ),
+      ),
+      owl: OwlLine(
+        'Schätzen reicht. Niemand erwartet von dir, nachts die Minuten zu zählen.',
+        mood: OwlMood.comforting,
       ),
       activity: DecisionActivity(
         title: 'Nachts auf die Uhr schauen?',
@@ -101,6 +150,26 @@ const diaryModule = KnowledgeModule(
         'Ein Eintrag beschreibt immer eine Nacht und ist nach dem Abend benannt, an dem sie beginnt. Am besten trägst du sie morgens kurz nach dem Aufstehen ein, solange die Erinnerung frisch ist.',
         'Probier es hier an einer Beispielnacht aus. Ändere die Werte und schau, was sich unten verändert. Gespeichert wird dabei nichts.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Ein Eintrag beschreibt eine Nacht.',
+            OwlLine(
+              'Ein Eintrag beschreibt immer eine Nacht. Er heißt nach dem Abend, an dem sie beginnt. Am besten trägst du sie morgens kurz nach dem Aufstehen ein, solange du dich noch gut erinnerst.',
+            ),
+          ),
+          TalkSection(
+            'Probier es an einer Beispielnacht aus.',
+            OwlLine(
+              'Hier kannst du in Ruhe üben. Zu jedem Feld steht eine kurze Erklärung. Verändere ein paar Werte und schau, was unten passiert. Lass die Person zum Beispiel später aufstehen, ohne dass sie länger schläft. Gespeichert wird dabei nichts.',
+              mood: OwlMood.curious,
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Du trägst ein, wann du ins Bett gegangen bist, wie lange du ungefähr wach warst und wann du aufgestanden bist. Den Rest rechnet die App aus.',
+        ),
+      ),
       owl: OwlLine(
         'Hier kannst du in Ruhe üben. Zu jedem Feld steht eine kurze Erklärung.',
         mood: OwlMood.curious,
@@ -158,9 +227,48 @@ const diaryModule = KnowledgeModule(
         'Aus jedem Eintrag berechnet SleepAI drei Kennzahlen. Die Bettzeit ist die ganze Zeit vom Zubettgehen bis zum Aufstehen. Die Schlafdauer ist der Teil davon, den du geschlafen hast. Die Schlafeffizienz gibt an, welcher Anteil der Bettzeit Schlaf war.',
         // TODO(fachlich): Richtwert 85 % mit Quelle belegen (gängiger Schwellenwert
         // in der KVT-I-Literatur, z. B. für die Anpassung des Schlaffensters).
-        'Bei Menschen ohne Schlafprobleme liegt die Schlafeffizienz meist bei 85 % oder darüber. Bei Insomnie ist sie oft niedriger, weil viel Zeit wach im Bett vergeht. Genau dort setzt später das Schlaffenster an.',
+        'Bei Menschen ohne Schlafprobleme liegt die Schlafeffizienz meist bei 85 % oder darüber. Bei Insomnie ist sie oft niedriger, weil viel Zeit wach im Bett vergeht.',
+        'Genau diese wache Zeit wollen wir verringern. Wenn die Schlafeffizienz steigt, heißt das: Dein Schlaf ist fester geworden, und dein Kopf verbindet das Bett wieder mehr mit Schlaf als mit Wachliegen. Deshalb richten wir uns beim Schlaffenster nach dieser Zahl.',
         'Die Zahlen sind Schätzungen und schwanken von Nacht zu Nacht. Aussagekräftig wird erst der Durchschnitt über eine Woche.',
       ],
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Bettzeit, Schlafdauer, Schlafeffizienz.',
+            OwlLine(
+              'Aus jedem Eintrag rechnet die App drei Werte aus. Die Bettzeit ist die ganze Zeit, die du im Bett verbringst. Die Schlafdauer ist der Teil davon, in dem du schläfst. Und die Schlafeffizienz sagt dir, wie groß dieser Teil ist.',
+              mood: OwlMood.thinking,
+            ),
+          ),
+          TalkSection(
+            '8 Stunden im Bett, 6 geschlafen: 75 %.',
+            OwlLine(
+              'Ein Beispiel: Du liegst acht Stunden im Bett und schläfst davon sechs. Dann liegt deine Schlafeffizienz bei 75 Prozent. Bei Menschen ohne Schlafprobleme sind es meist 85 Prozent oder mehr.',
+            ),
+          ),
+          TalkSection(
+            'Steigt sie, liegst du weniger wach.',
+            OwlLine(
+              'Warum schauen wir gerade auf diesen Wert? Weil er zeigt, wie viel Zeit du wach im Bett liegst. Und genau diese Zeit wollen wir verringern. Dann wird dein Schlaf fester, und dein Kopf verbindet das Bett wieder mit Schlaf.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Deine Werte sind ein Ausgangspunkt, kein Zeugnis.',
+            OwlLine(
+              'In deinen letzten {averagedNights} Nächten lag deine Schlafeffizienz im Schnitt bei {avgEfficiency}. Wach im Bett warst du durchschnittlich {avgAwakeInBed}. Das ist kein Zeugnis. Es zeigt uns nur, wo wir anfangen.',
+              mood: OwlMood.comforting,
+              fallback: OwlLine(
+                'Sobald du ein paar Nächte eingetragen hast, siehst du hier deine eigenen Werte. Sie sind kein Zeugnis. Sie zeigen uns nur, wo wir anfangen.',
+                mood: OwlMood.comforting,
+              ),
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Die Schlafeffizienz sagt: Wie viel von der Zeit im Bett hast du wirklich geschlafen? Je höher sie ist, desto weniger liegst du wach.',
+        ),
+      ),
       owl: OwlLine(
         'In deinen letzten {averagedNights} Nächten lag deine Schlafeffizienz im Schnitt bei {avgEfficiency}. Wach im Bett warst du durchschnittlich {avgAwakeInBed}.',
         mood: OwlMood.thinking,
@@ -168,33 +276,6 @@ const diaryModule = KnowledgeModule(
           'Sobald du ein paar Nächte eingetragen hast, zeige ich dir hier deine eigenen Werte.',
           mood: OwlMood.thinking,
         ),
-        simpler: OwlLine(
-          'Schlafeffizienz heißt: Wie viel von der Zeit im Bett hast du wirklich geschlafen?',
-        ),
-      ),
-      activity: DiaryPracticeActivity(
-        title: 'Wachzeit im Bett',
-        instruction:
-            'Verändere die nächtliche Wachzeit und die Aufstehzeit. Beobachte, was mit der Schlafeffizienz passiert.',
-        learningGoal:
-            'Du siehst, dass Wachliegen im Bett die Schlafeffizienz senkt, nachts genauso wie morgens nach dem Aufwachen.',
-        hint:
-            'Steh in der Übung später auf: Die Bettzeit wächst, der Schlaf aber nicht.',
-        sample: _sampleNight,
-        fields: [
-          PracticeField(
-            kind: PracticeFieldKind.wakeAfterSleepOnset,
-            label: 'Wach in der Nacht',
-            explanation:
-                'Mehr Wachzeit in der Nacht bedeutet weniger Schlaf bei gleicher Bettzeit.',
-          ),
-          PracticeField(
-            kind: PracticeFieldKind.outOfBed,
-            label: 'Aufgestanden',
-            explanation:
-                'Liegen bleiben nach dem Aufwachen verlängert die Bettzeit, ohne dass du mehr schläfst.',
-          ),
-        ],
       ),
     ),
     KnowledgeSlide(
@@ -213,8 +294,35 @@ const diaryModule = KnowledgeModule(
           'Er macht sich keine Vorwürfe: Eine vergessene Nacht ändert am Gesamtbild kaum etwas.',
         ],
       ),
+      talk: SlideTalk(
+        sections: [
+          TalkSection(
+            'Verbinde den Eintrag mit einer Gewohnheit.',
+            OwlLine(
+              'Am leichtesten bleibst du dran, wenn der Eintrag zu etwas gehört, das du morgens ohnehin machst, zum Beispiel zum ersten Glas Wasser. Er dauert ungefähr eine Minute.',
+              mood: OwlMood.encouraging,
+            ),
+          ),
+          TalkSection(
+            'Eine vergessene Nacht ist kein Problem.',
+            OwlLine(
+              'Hast du mal einen Morgen vergessen, kannst du bis zu drei Nächte nachtragen. Liegt die Nacht länger zurück, lass sie einfach aus. Jonas zum Beispiel hat seinen Eintrag am Samstag vergessen. Am Sonntag holt er ihn nach. Und sein Handy legt er morgens jetzt neben die Kaffeemaschine, damit er daran denkt.',
+              mood: OwlMood.comforting,
+            ),
+          ),
+          TalkSection(
+            'Auch schlechte Nächte gehören hinein.',
+            OwlLine(
+              'Und wenn eine Nacht schlecht war, trag sie trotzdem ein. Gerade die schwierigen Nächte zeigen uns, wo wir ansetzen können.',
+            ),
+          ),
+        ],
+        simpler: OwlLine(
+          'Trag einmal am Tag kurz deine Nacht ein. Wenn es mal nicht klappt, machst du am nächsten Morgen einfach weiter.',
+        ),
+      ),
       owl: OwlLine(
-        'Einmal am Tag, weniger als eine Minute. Und wenn es mal nicht klappt, ist das in Ordnung.',
+        'Einmal am Tag, ungefähr eine Minute. Und wenn es mal nicht klappt, ist das in Ordnung.',
         mood: OwlMood.encouraging,
       ),
       ask: OwlAsk(

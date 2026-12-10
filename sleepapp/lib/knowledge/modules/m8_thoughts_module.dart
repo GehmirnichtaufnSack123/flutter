@@ -184,7 +184,7 @@ const thoughtsModule = KnowledgeModule(
         ),
         QuizOption(
           text: '„Müde ist unangenehm, aber ich habe solche Tage schon oft geschafft.“',
-          feedback: 'Genau. Ehrlich, auf Erfahrung gestützt und ohne zusätzlichen Druck.',
+          feedback: 'Ehrlich, auf Erfahrung gestützt und ohne zusätzlichen Druck.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -204,7 +204,7 @@ const thoughtsModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Am frühen Abend, einige Stunden vor dem Zubettgehen',
-          feedback: 'Genau. So bekommen die Sorgen einen Platz, bevor du ins Bett gehst.',
+          feedback: 'So bekommen die Sorgen einen Platz, bevor du ins Bett gehst.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -223,7 +223,7 @@ const thoughtsModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Den Gedanken bemerken, auf den Parkplatz stellen und bei Wachheit aufstehen',
-          feedback: 'Genau. So folgst du dem Gedanken nicht die ganze Nacht.',
+          feedback: 'So folgst du dem Gedanken nicht die ganze Nacht.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

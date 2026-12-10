@@ -11,7 +11,9 @@ import 'activities/goals_review_view.dart';
 import 'activities/guided_exercise_view.dart';
 import 'activities/hotspot_view.dart';
 import 'activities/hypnogram_view.dart';
+import 'activities/intake_view.dart';
 import 'activities/loop_view.dart';
+import 'activities/night_stages_view.dart';
 import 'activities/notes_view.dart';
 import 'activities/plan_view.dart';
 import 'activities/pressure_view.dart';
@@ -94,6 +96,15 @@ class ActivityView extends StatelessWidget {
       ProfileChoiceActivity a => ProfileChoiceActivityView(
         activity: a,
         session: session,
+        onCompleted: onCompleted,
+      ),
+      IntakeActivity a => IntakeActivityView(
+        activity: a,
+        session: session,
+        onCompleted: onCompleted,
+      ),
+      NightStagesActivity a => NightStagesActivityView(
+        activity: a,
         onCompleted: onCompleted,
       ),
       SafetyCheckActivity a => SafetyCheckActivityView(

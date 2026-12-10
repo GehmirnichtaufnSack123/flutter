@@ -16,11 +16,49 @@ class _FakeVoice extends OwlVoice {
   int stops = 0;
 
   @override
-  Future<void> speak(String text) async => spoken.add(text);
+  Future<void> speak(String text, {List<String>? parts}) async =>
+      spoken.add(text);
 
   @override
   Future<void> stop() async => stops++;
 }
+
+/// Ein Modul ohne Vortrag: Hier führt die Sprechblase durch die Folien.
+const _bubbleModule = KnowledgeModule(
+  id: 'test-bubbles',
+  title: 'Sprechblasen',
+  subtitle: '',
+  estimatedMinutes: 1,
+  slides: [
+    KnowledgeSlide(
+      title: 'Eins',
+      paragraphs: ['Text eins.'],
+      owl: OwlLine(
+        'Bisher hast du {nightCount} eingetragen.',
+        mood: OwlMood.pleased,
+        fallback: OwlLine('Ab morgen füllt es sich.', mood: OwlMood.pleased),
+        simpler: OwlLine('Kurz gesagt: eintragen.'),
+      ),
+    ),
+    KnowledgeSlide(
+      title: 'Zwei',
+      paragraphs: ['Text zwei.'],
+      owl: OwlLine('Das ist die zweite Folie.'),
+      activity: DecisionActivity(
+        title: 'Übung',
+        instruction: 'Wähle.',
+        learningGoal: 'Ziel.',
+        hint: 'Hier ist der Hinweis.',
+        situation: 'Situation.',
+        steps: [],
+      ),
+    ),
+  ],
+  questions: [],
+  dailyTask: DailyTask(title: '', instruction: ''),
+  takeaways: [],
+  sources: [],
+);
 
 Future<void> _pumpPlayer(
   WidgetTester tester, {
@@ -57,6 +95,7 @@ Future<void> _pumpPlayer(
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 Future<void> _next(WidgetTester tester) async {
@@ -87,52 +126,51 @@ void main() {
       expect(find.textContaining('Hallo, ich bin Elli'), findsOneWidget);
       expect(voice.spoken, isEmpty);
 
-      await _tapText(tester, 'Ja, bitte vorlesen');
+      await _tapText(tester, 'Ja, bitte vorlesen (empfohlen)');
 
       expect(session.readAloud, isTrue);
-      expect(voice.spoken.single, contains('Ich lese ab jetzt vor'));
-      // Ellis Antwort steht auch als Text da.
-      expect(find.textContaining('Ich lese ab jetzt vor'), findsOneWidget);
+      // Elli beginnt gleich mit ihrem Vortrag; die Frage ist erledigt.
+      expect(voice.spoken.single, startsWith('Hallo, ich bin Elli. Schön'));
+      expect(find.text('Nein, ich lese selbst'), findsNothing);
     });
 
     testWidgets('stoppt beim Blättern und liest die nächste Seite vor', (tester) async {
       final voice = _FakeVoice();
       final session = MemoryCourseSession(readAloud: true);
-      await _pumpPlayer(tester, module: welcomeModule, session: session, voice: voice);
+      await _pumpPlayer(tester, module: _bubbleModule, session: session, voice: voice);
 
-      expect(voice.spoken.single, startsWith('Hallo, ich bin Elli'));
+      expect(voice.spoken.single, startsWith('Ab morgen füllt es sich'));
       final stopsBefore = voice.stops;
 
       await _next(tester);
 
       expect(voice.stops, greaterThan(stopsBefore));
-      expect(voice.spoken.last, startsWith('Der Kurs geht in deinem Tempo'));
+      expect(voice.spoken.last, startsWith('Das ist die zweite Folie'));
     });
 
-    testWidgets('Ablehnen hält Elli an und bleibt beim Text', (tester) async {
+    testWidgets('Ablehnen lässt Elli beim Text', (tester) async {
       final voice = _FakeVoice();
-      final session = MemoryCourseSession(readAloud: true);
+      final session = MemoryCourseSession();
       await _pumpPlayer(tester, module: welcomeModule, session: session, voice: voice);
-      final spokenBefore = voice.spoken.length;
 
       await _tapText(tester, 'Nein, ich lese selbst');
 
       expect(session.readAloud, isFalse);
-      expect(voice.spoken, hasLength(spokenBefore));
-      expect(find.text('In Ordnung. Ich bleibe beim Text.'), findsOneWidget);
+      expect(voice.spoken, isEmpty);
+      expect(find.textContaining('alles zum Lesen'), findsOneWidget);
     });
 
     testWidgets('Lautsprecher-Knopf schaltet um', (tester) async {
       final voice = _FakeVoice();
       final session = MemoryCourseSession();
-      await _pumpPlayer(tester, module: diaryModule, session: session, voice: voice);
+      await _pumpPlayer(tester, module: _bubbleModule, session: session, voice: voice);
 
       await tester.tap(find.byTooltip('Vorlesen einschalten'));
       await _settle(tester);
 
       expect(session.readAloud, isTrue);
       // Ohne eigene Daten liest Elli den Ersatztext vor.
-      expect(voice.spoken.single, contains('Ab morgen früh füllt es sich'));
+      expect(voice.spoken.single, contains('Ab morgen füllt es sich'));
       expect(find.byTooltip('Vorlesen ausschalten'), findsOneWidget);
     });
 
@@ -144,7 +182,7 @@ void main() {
           'nightCount': (text: '1 Nacht', spoken: 'eine Nacht'),
         }),
       );
-      await _pumpPlayer(tester, module: diaryModule, session: session, voice: voice);
+      await _pumpPlayer(tester, module: _bubbleModule, session: session, voice: voice);
 
       expect(find.textContaining('Bisher hast du 1 Nacht eingetragen.'), findsOneWidget);
       expect(voice.spoken.single, contains('Bisher hast du eine Nacht eingetragen.'));
@@ -155,7 +193,7 @@ void main() {
     testWidgets('„Erklär\'s mir einfacher“ zeigt die einfache Fassung', (tester) async {
       await _pumpPlayer(
         tester,
-        module: welcomeModule,
+        module: _bubbleModule,
         session: MemoryCourseSession(),
         voice: _FakeVoice(),
       );
@@ -169,22 +207,22 @@ void main() {
     testWidgets('Antippen von Elli öffnet den Hinweis zur Übung', (tester) async {
       await _pumpPlayer(
         tester,
-        module: diaryModule,
+        module: _bubbleModule,
         session: MemoryCourseSession(),
         voice: _FakeVoice(),
       );
       await _next(tester);
 
-      await tester.tap(find.bySemanticsLabel('Elli antippen: Erklär\'s mir einfacher'));
+      await tester.tap(find.bySemanticsLabel('Elli antippen: Hinweis zur Übung'));
       await _settle(tester);
 
-      expect(find.textContaining('Morgens grob schätzen'), findsOneWidget);
+      expect(find.textContaining('Hier ist der Hinweis'), findsOneWidget);
     });
 
     testWidgets('abends wirkt Elli in ruhigen Momenten schläfrig', (tester) async {
       await _pumpPlayer(
         tester,
-        module: welcomeModule,
+        module: _bubbleModule,
         session: MemoryCourseSession(),
         voice: _FakeVoice(),
         clock: () => DateTime(2026, 12, 9, 22, 30),
@@ -199,16 +237,68 @@ void main() {
   });
 
   group('Übungen in M1 und M2', () {
-    testWidgets('Nachttyp wird gespeichert und erklärt', (tester) async {
+    testWidgets('Anamnese speichert, erklärt und führt zum Schwerpunkt', (tester) async {
       final session = MemoryCourseSession();
       await _pumpPlayer(tester, module: welcomeModule, session: session, voice: _FakeVoice());
-      await _next(tester);
-      await _next(tester);
+      for (var i = 0; i < 4; i++) {
+        await _next(tester);
+      }
+      expect(find.text('Frage 1 von 6'), findsOneWidget);
 
       await _tapText(tester, 'Mein Kopf kommt nicht zur Ruhe');
 
       expect(session.profileSelection(ProfileKind.nightTypes), ['racing-thoughts']);
       expect(find.textContaining('In Modul 8 übst du'), findsOneWidget);
+
+      await _tapText(tester, 'Nächste Frage');
+      // Einzelauswahl: Die zweite Antwort ersetzt die erste.
+      await _tapText(tester, 'Seit Jahren');
+      await _tapText(tester, 'Seit drei Monaten oder länger');
+      expect(session.profileSelection(ProfileKind.since), ['months']);
+      await _tapText(tester, 'Nächste Frage');
+      await _tapText(tester, 'Frage überspringen');
+
+      // „Tagsüber geht es mir gut“ schließt die anderen Antworten aus.
+      await _tapText(tester, 'Ich bin oft erschöpft');
+      await _tapText(tester, 'Tagsüber geht es mir gut');
+      expect(session.profileSelection(ProfileKind.daytime), ['fine']);
+      await _tapText(tester, 'Ich bin oft erschöpft');
+      expect(session.profileSelection(ProfileKind.daytime), ['tired']);
+      await _tapText(tester, 'Nächste Frage');
+      await _tapText(tester, 'Frage überspringen');
+      await _tapText(tester, 'Frage überspringen');
+      expect(find.text('Danke für deine Antworten'), findsOneWidget);
+      expect(find.text('Übersprungen'), findsNWidgets(3));
+
+      await _next(tester);
+      await _next(tester);
+      expect(find.text('Deine Schwerpunkte'), findsOneWidget);
+      expect(find.text('Ruhe im Kopf'), findsOneWidget);
+      expect(find.text('Besser durch den Tag'), findsOneWidget);
+    });
+
+    testWidgets('Maras Wochen zeigt eine Station nach der anderen', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpPlayer(
+        tester,
+        module: welcomeModule,
+        session: MemoryCourseSession(),
+        voice: _FakeVoice(),
+      );
+      await _next(tester);
+      await _next(tester);
+
+      expect(find.bySemanticsLabel(RegExp('Vorher: .*6 Std Schlaf, 3 Std wach')), findsOneWidget);
+      expect(find.text('Woche 1'), findsNothing);
+      for (final label in ['Woche 1', 'Woche 3', 'Später']) {
+        await _tapText(tester, 'Weiter zu: $label');
+        expect(find.text(label), findsOneWidget);
+      }
+      // Die früheren Nächte bleiben zum Vergleichen stehen.
+      expect(find.text('Vorher'), findsOneWidget);
+      await _tapText(tester, 'Noch einmal von vorn');
+      expect(find.text('Später'), findsNothing);
+      semantics.dispose();
     });
 
     testWidgets('Sicherheitscheck zeigt bei der Krisenfrage sofort Hilfe', (tester) async {
@@ -218,7 +308,7 @@ void main() {
         session: MemoryCourseSession(),
         voice: _FakeVoice(),
       );
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 5; i++) {
         await _next(tester);
       }
       expect(find.text('Warnzeichen'), findsOneWidget);
@@ -267,8 +357,8 @@ void main() {
       reduceMotion: true,
     );
 
-    await _tapText(tester, 'Ja, bitte vorlesen');
-    for (var i = 0; i < 4; i++) {
+    await _tapText(tester, 'Ja, bitte vorlesen (empfohlen)');
+    for (var i = 0; i < 5; i++) {
       await _next(tester);
     }
     final no = find.widgetWithText(ChoiceChip, 'Nein');

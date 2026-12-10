@@ -12,7 +12,7 @@ import '../sleep_window_diary.dart';
 ///
 /// Vereinfachung für die Übung: Die Schlafdauer bleibt beim Verkürzen gleich,
 /// solange sie ins Fenster passt. In der Praxis wird Schlaf meist erst nach
-/// einigen Tagen dichter (AWMF S3 Insomnie 2025, Kap. Schlafrestriktion).
+/// einigen Tagen dichter (AWMF S3 Insomnie 2025, Kap. Bettzeitrestriktion).
 // TODO(fachlich): Didaktische Vereinfachung prüfen lassen.
 class SleepWindowActivityView extends StatefulWidget {
   const SleepWindowActivityView({

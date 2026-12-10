@@ -85,7 +85,8 @@ class SleepWindowSetupPage extends StatefulWidget {
 }
 
 class _SleepWindowSetupPageState extends State<SleepWindowSetupPage> {
-  late final OwlVoice _voice = widget.voice ?? OwlVoice();
+  late final OwlVoice _voice =
+      widget.voice ?? OwlVoice(pace: () => widget.controller.speechPace);
   bool _done = false;
 
   static final SleepWindowSetupActivity _activity = () {
@@ -163,7 +164,7 @@ class _SleepWindowSetupPageState extends State<SleepWindowSetupPage> {
   }
 }
 
-/// Kurzbeschreibung des Schlaffensters für Tracker und Kurs.
+/// Kurzbeschreibung des Schlaffensters für Schlaftagebuch und Kurs.
 ({String headline, String detail}) describeSleepWindow(SleepWindowState window) {
   final wake = window.wakeTime;
   final target = window.targetMinutes;
@@ -189,7 +190,7 @@ class _SleepWindowSetupPageState extends State<SleepWindowSetupPage> {
     _ => (
       headline: 'noch kein Ziel',
       detail: 'Dein Ziel planst du im Kurs in Modul 5, sobald du eine Woche '
-          'Schlafprotokoll hast.',
+          'Schlaftagebuch geführt hast.',
     ),
   };
 }

@@ -10,7 +10,7 @@ import 'package:schlaf_tracker/knowledge/owl_voice.dart';
 
 class _SilentVoice extends OwlVoice {
   @override
-  Future<void> speak(String text) async {}
+  Future<void> speak(String text, {List<String>? parts}) async {}
 
   @override
   Future<void> stop() async {}

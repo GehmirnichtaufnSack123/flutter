@@ -1,5 +1,6 @@
 import '../../sleep_entry.dart';
 import '../course/check_in_record.dart';
+import '../course/sleep_focus.dart';
 import '../knowledge_model.dart';
 import 'check_in_model.dart';
 import 'diary_metrics.dart';
@@ -223,6 +224,7 @@ const List<CourseTip> tipLibrary = [
         'Plane die letzte Stunde vor dem Zubettgehen als ruhige Zeit: gedämpftes Licht, nichts Aufregendes, keine Arbeit. Geh erst ins Bett, wenn du schläfrig bist.',
     source: _awmf,
     priority: 5,
+    focuses: {SleepFocus.fallingAsleep},
     condition: TipAnyOf([
       LongSleepLatency(),
       AnswerIs('difficult', 'falling-asleep'),
@@ -232,9 +234,10 @@ const List<CourseTip> tipLibrary = [
     id: 'get-up-when-awake',
     title: 'Aufstehen statt Wachliegen',
     text:
-        'Liegst du nachts gefühlt länger als eine Viertelstunde wach, steh auf und tu an einem anderen Ort etwas Ruhiges. Geh zurück ins Bett, sobald du schläfrig bist.',
+        'Liegst du nachts gefühlt länger als eine Viertelstunde wach, steh auf und tu an einem anderen Ort etwas Ruhiges. Geh zurück ins Bett, sobald du schläfrig bist. Bei Epilepsie, einer bipolaren Störung oder Schlafwandeln besprich das bitte zuerst ärztlich.',
     source: _awmf,
     priority: 5,
+    focuses: {SleepFocus.stayingAsleep},
     condition: TipAnyOf([LongWakeAfterSleepOnset(), AnswerIs('got-up', 'rarely')]),
   ),
   CourseTip(
@@ -244,6 +247,7 @@ const List<CourseTip> tipLibrary = [
         'Du verbringst einige Zeit im Bett, bevor du das Licht ausmachst. Lesen, Handy und Serien funktionieren auch auf dem Sofa. So verbindet dein Kopf das Bett wieder mit Schlaf.',
     source: _awmf,
     priority: 4,
+    focuses: {SleepFocus.fallingAsleep},
     condition: LongBeforeLightsOut(),
   ),
   CourseTip(
@@ -253,6 +257,7 @@ const List<CourseTip> tipLibrary = [
         'Nach dem endgültigen Aufwachen bleibst du oft noch eine Weile liegen. Steh lieber auf, sobald du wach bist. Das senkt die wache Zeit im Bett und stärkt deinen Rhythmus.',
     source: _awmf,
     priority: 4,
+    focuses: {SleepFocus.stayingAsleep},
     condition: LongAfterFinalWake(),
   ),
   CourseTip(
@@ -262,6 +267,7 @@ const List<CourseTip> tipLibrary = [
         'Am Wochenende stehst du deutlich später auf. Das verschiebt die innere Uhr und kann das Einschlafen am Sonntagabend erschweren. Eine feste Aufstehzeit an allen Tagen hilft deinem Rhythmus.',
     source: _awmf,
     priority: 4,
+    focuses: {SleepFocus.fallingAsleep},
     condition: WeekendSleepIn(),
   ),
   CourseTip(
@@ -271,6 +277,7 @@ const List<CourseTip> tipLibrary = [
         'Deine Zeiten für „Licht aus“ schwanken stark. Beginne mit einer festen Aufstehzeit; sie hilft der inneren Uhr am meisten. Ins Bett gehst du, wenn du schläfrig bist.',
     source: _european,
     priority: 3,
+    focuses: {SleepFocus.fallingAsleep},
     condition: IrregularLightsOut(),
   ),
   CourseTip(
@@ -281,6 +288,7 @@ const List<CourseTip> tipLibrary = [
         'Nickerchen bauen Schlafdruck ab, der dir abends beim Einschlafen fehlt. Versuch, tagsüber wach zu bleiben, etwa mit einem kurzen Gang an die frische Luft. Wenn du gefährlich müde bist, geht Sicherheit vor.',
     source: _aasm,
     priority: 4,
+    focuses: {SleepFocus.fallingAsleep, SleepFocus.days},
     condition: NapsOnDays(),
   ),
   CourseTip(
@@ -291,6 +299,7 @@ const List<CourseTip> tipLibrary = [
         'Koffein wirkt viele Stunden nach, auch wenn du es nicht mehr spürst. Versuch es eine Woche lang mit einer Grenze am frühen Nachmittag und schau im Tagebuch, was sich ändert.',
     source: _nhs,
     priority: 3,
+    focuses: {SleepFocus.fallingAsleep},
     condition: CaffeineAfternoons(),
   ),
   CourseTip(
@@ -300,6 +309,7 @@ const List<CourseTip> tipLibrary = [
         'Alkohol macht zunächst müde, kann aber die zweite Nachthälfte unruhiger machen. Probier aus, wie du an Abenden ohne Alkohol schläfst.',
     source: _nhs,
     priority: 3,
+    focuses: {SleepFocus.stayingAsleep},
     condition: AlcoholEvenings(),
   ),
   CourseTip(
@@ -309,6 +319,7 @@ const List<CourseTip> tipLibrary = [
         'Stell Wecker und Handy so, dass du die Uhrzeit vom Bett aus nicht siehst. Wer nachts rechnet, wie viel Schlaf noch bleibt, wird eher wacher.',
     source: 'Tang, Schmidt & Harvey (2007)',
     priority: 2,
+    focuses: {SleepFocus.stayingAsleep, SleepFocus.thoughts},
     condition: TipAnyOf([AnswerIs('clock', 'often'), AnswerIs('clock', 'sometimes')]),
   ),
   CourseTip(
@@ -319,6 +330,7 @@ const List<CourseTip> tipLibrary = [
         'Nimm dir am frühen Abend 15 Minuten und schreib auf, was dich beschäftigt, und einen nächsten kleinen Schritt dazu. Kommt der Gedanke nachts wieder, darfst du ihn auf morgen verschieben.',
     source: _european,
     priority: 2,
+    focuses: {SleepFocus.thoughts},
     condition: TipAnyOf([AnswerIs('difficult', 'thoughts'), NightTypeIs('racing-thoughts')]),
   ),
   CourseTip(
@@ -328,6 +340,7 @@ const List<CourseTip> tipLibrary = [
         'Müdigkeit am Tag ist in den ersten Wochen häufig. Tageslicht am Vormittag und etwas Bewegung können helfen. Plane anspruchsvolle Aufgaben, wenn es geht, nicht direkt nach einer schlechten Nacht.',
     source: _european,
     priority: 2,
+    focuses: {SleepFocus.days},
     condition: AnswerIs('difficult', 'tired'),
   ),
   CourseTip(

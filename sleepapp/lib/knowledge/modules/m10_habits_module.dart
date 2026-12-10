@@ -187,7 +187,7 @@ const habitsModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Weil Uhr-Schauen zum Nachrechnen und Sorgen führt',
-          feedback: 'Genau. Wer rechnet, wie viel Schlaf noch bleibt, wird wacher.',
+          feedback: 'Wer rechnet, wie viel Schlaf noch bleibt, wird wacher.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -206,7 +206,7 @@ const habitsModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Er macht schläfrig, stört aber die zweite Nachthälfte',
-          feedback: 'Genau. Darum taugt Alkohol nicht als Einschlafhilfe.',
+          feedback: 'Darum taugt Alkohol nicht als Einschlafhilfe.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -229,7 +229,7 @@ const habitsModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Es kann noch Stunden später den Schlaf beeinflussen',
-          feedback: 'Genau. Eine eigene Uhrzeit für den letzten Kaffee hilft.',
+          feedback: 'Eine eigene Uhrzeit für den letzten Kaffee hilft.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

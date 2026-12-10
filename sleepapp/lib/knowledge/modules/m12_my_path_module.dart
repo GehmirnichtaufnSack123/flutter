@@ -16,7 +16,7 @@ const finalQuizQuestions = [
       QuizOption(text: '60 %', feedback: '6 geteilt durch 8 ergibt 75 %.'),
       QuizOption(
         text: '75 %',
-        feedback: 'Genau: geschlafene Zeit geteilt durch Zeit im Bett.',
+        feedback: 'Es ist die geschlafene Zeit geteilt durch die Zeit im Bett.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -28,7 +28,7 @@ const finalQuizQuestions = [
     options: [
       QuizOption(
         text: 'Ein Nickerchen am Nachmittag',
-        feedback: 'Genau. Jedes Nickerchen baut Schlafdruck ab, der am Abend fehlt.',
+        feedback: 'Jedes Nickerchen baut Schlafdruck ab, der am Abend fehlt.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -51,7 +51,7 @@ const finalQuizQuestions = [
       ),
       QuizOption(
         text: 'Nach deiner durchschnittlichen Schlafdauer, aber nie unter 5 Stunden',
-        feedback: 'Genau. Und es ändert sich nur, wenn du im Check-in zustimmst.',
+        feedback: 'Und es ändert sich nur, wenn du im Check-in zustimmst.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -74,7 +74,7 @@ const finalQuizQuestions = [
       ),
       QuizOption(
         text: 'Aufstehen, etwas Ruhiges tun und bei Schläfrigkeit zurück ins Bett',
-        feedback: 'Genau. So bleibt das Bett ein Ort für Schlaf.',
+        feedback: 'So bleibt das Bett ein Ort für Schlaf.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -85,7 +85,7 @@ const finalQuizQuestions = [
     options: [
       QuizOption(
         text: 'Nicht selbst Auto fahren und es im Check-in ansprechen',
-        feedback: 'Genau. Sicherheit geht vor, und die Bettzeit kann dann verlängert werden.',
+        feedback: 'Sicherheit geht vor, und die Bettzeit kann dann verlängert werden.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -108,7 +108,7 @@ const finalQuizQuestions = [
       ),
       QuizOption(
         text: 'Feste Zeit am frühen Abend, in der du Sorgen aufschreibst und nächste Schritte planst',
-        feedback: 'Genau. So bekommen Sorgen einen Platz außerhalb der Nacht.',
+        feedback: 'So bekommen Sorgen einen Platz außerhalb der Nacht.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -127,7 +127,7 @@ const finalQuizQuestions = [
       ),
       QuizOption(
         text: 'Es erleichtert vielleicht das Einschlafen, stört aber die zweite Nachthälfte',
-        feedback: 'Genau. Als Einschlafhilfe taugt Alkohol nicht.',
+        feedback: 'Als Einschlafhilfe taugt Alkohol nicht.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -146,7 +146,7 @@ const finalQuizQuestions = [
       ),
       QuizOption(
         text: 'Ruhig bleiben, Aufstehzeit halten und auf die Erste-Hilfe-Karte schauen',
-        feedback: 'Genau. Ein paar schlechte Nächte sind noch kein Rückfall.',
+        feedback: 'Ein paar schlechte Nächte sind noch kein Rückfall.',
         isCorrect: true,
         mood: OwlMood.pleased,
       ),
@@ -274,7 +274,7 @@ const myPathModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'In den Wochen-Check-ins entscheidest du weiter, ob es wachsen darf',
-          feedback: 'Genau. So kann es weiter wachsen, bis es zu dir passt.',
+          feedback: 'So kann es weiter wachsen, bis es zu dir passt.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -293,7 +293,7 @@ const myPathModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Es zeigt, woran du weiter arbeiten kannst – und wann Hilfe sinnvoll ist',
-          feedback: 'Genau. Bleib dran, und hol dir Unterstützung, wenn es dich weiter belastet.',
+          feedback: 'Bleib dran, und hol dir Unterstützung, wenn es dich weiter belastet.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -308,7 +308,7 @@ const myPathModule = KnowledgeModule(
       options: [
         QuizOption(
           text: 'Als persönliche Erinnerung an das, was du gelernt hast',
-          feedback: 'Genau. Er ist kein Therapie- oder Qualifikationsnachweis.',
+          feedback: 'Er ist kein Therapie- oder Qualifikationsnachweis.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

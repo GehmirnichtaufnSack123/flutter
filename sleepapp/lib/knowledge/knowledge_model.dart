@@ -98,6 +98,7 @@ final class KnowledgeSlide {
     this.ask,
     this.example,
     this.activity,
+    this.talk,
   });
 
   final String title;
@@ -108,6 +109,35 @@ final class KnowledgeSlide {
   final OwlAsk? ask;
   final KnowledgeExample? example;
   final KnowledgeActivity? activity;
+
+  /// Ellis Vortrag zu dieser Folie. Fehlt er, zeigt der Player die Folie nur
+  /// als Text mit Sprechblase.
+  final SlideTalk? talk;
+}
+
+/// Die Hörfassung einer Folie. [KnowledgeSlide.paragraphs] ist die
+/// Lesefassung; beide sagen inhaltlich dasselbe, sind aber für Ohr und Auge
+/// getrennt geschrieben. Ein Beispiel der Folie gehört in die Abschnitte,
+/// weil der Audiomodus die Beispielkarte nicht zeigt.
+final class SlideTalk {
+  const SlideTalk({required this.sections, required this.simpler});
+
+  /// Kurze Abschnitte von etwa zwei bis vier Sätzen. Pause und Wiederholen
+  /// gelten je Abschnitt.
+  final List<TalkSection> sections;
+
+  /// „Erklär's mir einfacher“ zum Inhalt der Folie.
+  final OwlLine simpler;
+}
+
+final class TalkSection {
+  const TalkSection(this.keyPoint, this.line);
+
+  /// Kernaussage, die beim Zuhören auf dem Bildschirm steht.
+  final String keyPoint;
+
+  /// Was Elli dazu sagt.
+  final OwlLine line;
 }
 
 final class KnowledgeExample {
@@ -140,6 +170,17 @@ final class QuizOption {
   final bool isCorrect;
   final OwlMood mood;
 }
+
+/// Ellis Reaktion auf eine Quizantwort. Das Urteil steht hier, damit die
+/// Rückmeldungen im Inhalt ohne „Genau.“ auskommen.
+String quizReply(QuizOption option) =>
+    '${option.isCorrect ? 'Genau. ' : 'Nicht ganz. '}${option.feedback}';
+
+/// Ellis Satz auf der letzten Seite eines Moduls.
+OwlLine moduleClosingLine(KnowledgeModule module) => OwlLine(
+  'Das war „${module.title}“. Hier ist das Wichtigste zum Mitnehmen.',
+  mood: OwlMood.pleased,
+);
 
 final class DailyTask {
   const DailyTask({required this.title, required this.instruction});
@@ -176,7 +217,23 @@ sealed class KnowledgeActivity {
 
 /// Was man über sich selbst auswählt; die Auswahl landet im Kurszustand und
 /// wird später im Kurs wieder aufgegriffen (etwa die Ziele in M12).
-enum ProfileKind { nightTypes, goals, ownFactors }
+///
+/// Die Namen werden gespeichert; nicht umbenennen.
+enum ProfileKind {
+  nightTypes,
+  goals,
+  ownFactors,
+
+  // Weitere Fragen der Anamnese in M1.
+  since,
+  frequency,
+  daytime,
+  tried,
+  circumstances,
+
+  /// Schwerpunkt, den man nach dem Blick ins Tagebuch übernommen hat.
+  diaryFocus,
+}
 
 /// Auswahl über sich selbst, etwa „Welche Nacht kennst du?“. Zu jeder
 /// gewählten Option erscheint sofort eine passende Erklärung.
@@ -188,10 +245,42 @@ final class ProfileChoiceActivity extends KnowledgeActivity {
     super.hint,
     required this.kind,
     required this.options,
+    this.showsFocus = false,
   });
 
   final ProfileKind kind;
   final List<ProfileOption> options;
+
+  /// Zeigt über der Auswahl den Schwerpunkt aus der Anamnese.
+  final bool showsFocus;
+}
+
+/// Die Anamnese: kurze Fragen nacheinander, jede darf man überspringen. Die
+/// Antworten werden lokal im Kurszustand gespeichert.
+final class IntakeActivity extends KnowledgeActivity {
+  const IntakeActivity({
+    required super.title,
+    required super.instruction,
+    required super.learningGoal,
+    super.hint,
+    required this.questions,
+  });
+
+  final List<IntakeQuestion> questions;
+}
+
+final class IntakeQuestion {
+  const IntakeQuestion({
+    required this.kind,
+    required this.prompt,
+    required this.options,
+    this.multiple = false,
+  });
+
+  final ProfileKind kind;
+  final String prompt;
+  final List<ProfileOption> options;
+  final bool multiple;
 }
 
 final class ProfileOption {
@@ -199,12 +288,58 @@ final class ProfileOption {
     required this.id,
     required this.label,
     required this.explanation,
+    this.exclusive = false,
   });
 
   /// Wird gespeichert; nicht umbenennen.
   final String id;
   final String label;
   final String explanation;
+
+  /// Schließt die anderen Antworten aus, etwa „Nichts davon“.
+  final bool exclusive;
+}
+
+/// Wie sich Nächte über mehrere Stationen verändern. Jede Station ist ein
+/// Balken auf derselben Zeitachse, damit man sieht, wie Schlaf zusammenrückt.
+final class NightStagesActivity extends KnowledgeActivity {
+  const NightStagesActivity({
+    required super.title,
+    required super.instruction,
+    required super.learningGoal,
+    super.hint,
+    required this.stages,
+  });
+
+  final List<NightStage> stages;
+}
+
+final class NightStage {
+  const NightStage({
+    required this.label,
+    required this.bedTime,
+    required this.segments,
+    required this.explanation,
+  });
+
+  final String label;
+
+  /// Zeit des Zubettgehens, `HH:mm`.
+  final String bedTime;
+
+  /// Minuten im Wechsel, beginnend mit wach: wach, Schlaf, wach, …
+  final List<int> segments;
+  final String explanation;
+
+  int get minutesInBed => segments.fold(0, (sum, minutes) => sum + minutes);
+
+  int get minutesAsleep {
+    var sum = 0;
+    for (var i = 1; i < segments.length; i += 2) {
+      sum += segments[i];
+    }
+    return sum;
+  }
 }
 
 /// Warnzeichen, die man mit Ja oder Nein beantwortet. Die Antworten werden

@@ -248,8 +248,7 @@ class _QuizQuestion extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '${question.options[chosen].isCorrect ? 'Genau. ' : 'Nicht ganz. '}'
-                      '${question.options[chosen].feedback}',
+                      quizReply(question.options[chosen]),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: palette.text,
                         height: 1.45,

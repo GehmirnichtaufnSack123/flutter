@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
@@ -7,6 +9,9 @@ import 'sleep_entry.dart';
 import 'knowledge/course/course_controller.dart';
 import 'knowledge/course/course_page.dart';
 import 'knowledge/course/course_plan.dart';
+import 'knowledge/owl_voice.dart';
+import 'knowledge/voice/speech_pace.dart';
+import 'knowledge/voice/voice_script.dart';
 import 'knowledge/safety_texts.dart';
 import 'sleep_report.dart';
 import 'sleep_store.dart';
@@ -19,7 +24,7 @@ class AppShell extends StatefulWidget {
     super.key,
   });
 
-  /// Baut den Tracker; er bekommt den Kurs für das Bettzeit-Ziel.
+  /// Baut das Schlaftagebuch; es bekommt den Kurs für das Bettzeit-Ziel.
   final Widget Function(CourseController course) trackerPage;
   final ThemeMode themeMode;
   final Future<void> Function(ThemeMode mode) onThemeModeChanged;
@@ -36,7 +41,7 @@ class _AppShellState extends State<AppShell> {
 
   static const _destinations = [
     _Destination('Start', Icons.home_outlined),
-    _Destination('Schlaftracker', Icons.nights_stay_outlined),
+    _Destination('Schlaftagebuch', Icons.nights_stay_outlined),
     _Destination('Schlafkurs', Icons.menu_book_outlined),
     _Destination('Einstellungen', Icons.settings_outlined),
   ];
@@ -209,7 +214,7 @@ class _HomePage extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onOpenTracker,
                 icon: const Icon(Icons.edit_calendar_outlined),
-                label: const Text('Schlaftracker öffnen'),
+                label: const Text('Schlaftagebuch öffnen'),
               ),
             ],
           ),
@@ -317,21 +322,31 @@ class _SettingsPageState extends State<_SettingsPage> {
           clipBehavior: Clip.antiAlias,
           child: ListenableBuilder(
             listenable: widget.course,
-            builder: (context, _) => SwitchListTile(
-              value: widget.course.readAloud,
-              onChanged: widget.course.setReadAloud,
-              secondary: Icon(
-                widget.course.readAloud
-                    ? Icons.volume_up_outlined
-                    : Icons.volume_off_outlined,
-                color: palette.accent,
-              ),
-              title: const Text('Elli liest vor'),
-              subtitle: const Text(
-                'Elli liest ihre Sätze im Schlafkurs vor. Der Text bleibt '
-                'immer sichtbar. Dafür nutzt SleepAI die Sprachausgabe deines '
-                'Geräts; SleepAI selbst sendet dabei keine Daten.',
-              ),
+            builder: (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SwitchListTile(
+                  value: widget.course.readAloud,
+                  onChanged: widget.course.setReadAloud,
+                  secondary: Icon(
+                    widget.course.readAloud
+                        ? Icons.volume_up_outlined
+                        : Icons.volume_off_outlined,
+                    color: palette.accent,
+                  ),
+                  title: const Text('Elli liest vor'),
+                  subtitle: const Text(
+                    'Elli liest ihre Sätze im Schlafkurs vor. Der Text bleibt '
+                    'immer sichtbar. Ihre Stimme ist in der App gespeichert '
+                    'oder kommt von der Sprachausgabe deines Geräts; SleepAI '
+                    'sendet dabei keine Daten.',
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  child: _SpeechPaceSelector(course: widget.course),
+                ),
+              ],
             ),
           ),
         ),
@@ -340,8 +355,8 @@ class _SettingsPageState extends State<_SettingsPage> {
           icon: Icons.lock_outline,
           title: 'Deine Schlafdaten',
           body:
-              'Schlafprotokolle, Bettzeit-Ziel, Lernfortschritt und '
-              'Kursnotizen werden nur lokal auf diesem '
+              'Tagebucheinträge, Bettzeit-Ziel, Lernfortschritt, deine '
+              'Angaben zu deinem Schlaf und Kursnotizen werden nur lokal auf diesem '
               'Gerät gespeichert. SleepAI enthält keine Werbung, kein '
               'Tracking und keine Analysewerkzeuge von Drittanbietern. Die lokale '
               'Speicherung ist nicht mit einer Geräteverschlüsselung '
@@ -361,8 +376,8 @@ class _SettingsPageState extends State<_SettingsPage> {
           icon: Icons.delete_outline,
           title: 'Schlafdaten löschen',
           description:
-              'Entfernt Schlafprotokolle, Bettzeit-Ziel, Lernfortschritt '
-              'und Kursnotizen von diesem Gerät. Der Anzeigemodus bleibt.',
+              'Entfernt Tagebucheinträge, Bettzeit-Ziel, Lernfortschritt, '
+              'deine Angaben zu deinem Schlaf und Kursnotizen von diesem Gerät. Der Anzeigemodus bleibt.',
           destructive: true,
           onTap: _working ? null : _confirmDelete,
         ),
@@ -645,6 +660,71 @@ enum _ReportPeriod {
 
   final String label;
   final int? nightCount;
+}
+
+/// Sprechtempo für Elli, mit Hörprobe.
+class _SpeechPaceSelector extends StatefulWidget {
+  const _SpeechPaceSelector({required this.course});
+
+  final CourseController course;
+
+  @override
+  State<_SpeechPaceSelector> createState() => _SpeechPaceSelectorState();
+}
+
+class _SpeechPaceSelectorState extends State<_SpeechPaceSelector> {
+  OwlVoice? _voice;
+
+  @override
+  void dispose() {
+    _voice?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _choose(SpeechPace pace) async {
+    await widget.course.setSpeechPace(pace);
+    await _voice?.stop();
+  }
+
+  void _preview() {
+    final voice = _voice ??= OwlVoice(pace: () => widget.course.speechPace);
+    unawaited(voice.speak(voiceSampleText));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sprechtempo',
+          style: TextStyle(color: palette.text, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<SpeechPace>(
+            showSelectedIcon: false,
+            segments: [
+              for (final pace in SpeechPace.values)
+                ButtonSegment(value: pace, label: Text(pace.label)),
+            ],
+            selected: {widget.course.speechPace},
+            onSelectionChanged: (selection) =>
+                unawaited(_choose(selection.single)),
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          onPressed: _preview,
+          icon: const Icon(Icons.play_circle_outline),
+          label: const Text('Probe hören'),
+        ),
+      ],
+    );
+  }
 }
 
 class _ReportOptions {

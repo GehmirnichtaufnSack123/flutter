@@ -6,6 +6,7 @@ import '../activity_frame.dart';
 import '../course/course_progress.dart';
 import '../course_session.dart';
 import '../knowledge_model.dart';
+import '../safety_texts.dart';
 import '../sleep_window/clock_time_field.dart';
 import '../sleep_window/sleep_window_plan.dart';
 import '../soft_transitions.dart';
@@ -163,7 +164,8 @@ class _SleepWindowSetupViewState extends State<SleepWindowSetupView> {
                   'ungünstig sein, etwa weil die Müdigkeit anfangs zunimmt. '
                   'Du kannst den Kurs ohne Schlaffenster fortsetzen: mit einer '
                   'festen Aufstehzeit und den Regeln für Bett und Schlaf. Das '
-                  'Schlaffenster kannst du später jederzeit starten.',
+                  'Schlaffenster kannst du später jederzeit starten.\n\n'
+                  '$getUpRuleCaution',
               color: palette.awake,
             ),
           ),
@@ -395,7 +397,7 @@ class _SleepWindowSetupViewState extends State<SleepWindowSetupView> {
       ),
       SleepWindowStatus.paused => (
         'Dein Schlaffenster ist pausiert',
-        'Fortsetzen kannst du über das Bettzeit-Ziel im Tracker oder im Kurs.',
+        'Fortsetzen kannst du über das Bettzeit-Ziel im Schlaftagebuch oder im Kurs.',
       ),
       _ => (
         'Weiter ohne Schlaffenster',

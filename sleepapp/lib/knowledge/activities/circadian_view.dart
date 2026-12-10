@@ -262,12 +262,18 @@ class _GroupBlock extends StatelessWidget {
         ],
         if (chosen != null) ...[
           const SizedBox(height: 12),
-          _NoteCard(text: chosen.explanation),
+          _NoteCard(
+            text: chosen.effect == group.answer
+                ? 'Genau. ${chosen.explanation}'
+                : chosen.explanation,
+          ),
         ],
-        if (chosen != null && answer != null && chosen.effect != group.answer) ...[
+        if (chosen != null &&
+            answer != null &&
+            chosen.effect != group.answer) ...[
           const SizedBox(height: 8),
           _NoteCard(
-            heading: 'Die Forschung sieht das so:',
+            heading: 'Richtig ist: „${answer.text}“',
             text: answer.explanation,
           ),
         ],

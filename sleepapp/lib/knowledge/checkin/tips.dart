@@ -1,4 +1,5 @@
 import '../../sleep_entry.dart';
+import '../course/sleep_focus.dart';
 import 'diary_metrics.dart';
 
 /// Ein Tipp aus der Bibliothek. Ob er passt, entscheidet allein seine
@@ -13,6 +14,7 @@ class CourseTip {
     required this.condition,
     this.spokenText,
     this.priority = 1,
+    this.focuses = const {},
   });
 
   /// Wird im Check-in-Verlauf gespeichert; nicht umbenennen.
@@ -26,6 +28,10 @@ class CourseTip {
   /// Höhere Werte zuerst. Sicherheits- und datenbasierte Tipps stehen über
   /// allgemeinen.
   final int priority;
+
+  /// Schwerpunkte, zu denen der Tipp gehört. Ein passender Tipp zum eigenen
+  /// Schwerpunkt kommt vor den anderen passenden.
+  final Set<SleepFocus> focuses;
 }
 
 /// Alles, was eine Bedingung prüfen darf.
@@ -34,6 +40,7 @@ class TipContext {
     required List<SleepEntry> nights,
     this.answers = const {},
     this.nightTypes = const {},
+    this.focuses = const {},
     UtcOffsetRule offsetRule = deviceUtcOffset,
   }) : nights = [...nights]..sort((a, b) => a.date.compareTo(b.date)),
        calculations = {
@@ -50,6 +57,9 @@ class TipContext {
 
   /// Nachttypen aus M1.
   final Set<String> nightTypes;
+
+  /// Schwerpunkte aus der Anamnese und dem Tagebuch.
+  final Set<SleepFocus> focuses;
 
   bool get hasEnoughNights => nights.length >= minimumNightsForComparison;
 
@@ -307,7 +317,8 @@ final class TipAnyOf extends TipCondition {
       conditions.any((condition) => condition.matches(context));
 }
 
-/// Wählt höchstens [max] passende Tipps, wichtigste zuerst. Tipps aus dem
+/// Wählt höchstens [max] passende Tipps, zuerst die zum eigenen Schwerpunkt,
+/// dann nach Priorität. Tipps aus dem
 /// letzten Check-in ([recentlyShown]) kommen nur zum Zug, wenn sonst nichts
 /// passt, damit sich Elli nicht ständig wiederholt.
 List<CourseTip> selectTips(
@@ -320,9 +331,13 @@ List<CourseTip> selectTips(
     for (final tip in library)
       if (tip.condition.matches(context)) tip,
   ];
-  // Stabile Reihenfolge: Priorität, dann Reihenfolge in der Bibliothek.
+  int focusRank(CourseTip tip) =>
+      tip.focuses.any(context.focuses.contains) ? 0 : 1;
+  // Stabile Reihenfolge: Schwerpunkt, Priorität, dann die Bibliothek.
   final order = {for (var i = 0; i < library.length; i++) library[i].id: i};
   matching.sort((a, b) {
+    final byFocus = focusRank(a).compareTo(focusRank(b));
+    if (byFocus != 0) return byFocus;
     final byPriority = b.priority.compareTo(a.priority);
     return byPriority != 0 ? byPriority : order[a.id]!.compareTo(order[b.id]!);
   });

@@ -55,14 +55,14 @@ CourseEvaluation evaluate(
 
 void main() {
   group('Start', () {
-    test('Willkommen und Schlafprotokoll sind sofort frei, der Rest gesperrt', () {
+    test('Willkommen und Schlaftagebuch sind sofort frei, der Rest gesperrt', () {
       final evaluation = evaluate(const CourseProgress(), const []);
 
       expect(statusOf(evaluation, 'm1-welcome').state, CourseStepState.available);
       expect(statusOf(evaluation, 'm2-diary').state, CourseStepState.available);
       final firstLook = statusOf(evaluation, 'checkin-first-look');
       expect(firstLook.state, CourseStepState.locked);
-      expect(firstLook.hint, 'Öffnet sich nach „Dein Schlafprotokoll“.');
+      expect(firstLook.hint, 'Öffnet sich nach „Dein Schlaftagebuch“.');
       expect(evaluation.newlyUnlocked, {'m1-welcome', 'm2-diary'});
       expect(evaluation.recurringWeekly, isNull);
       expect(evaluation.next?.step.id, 'm1-welcome');

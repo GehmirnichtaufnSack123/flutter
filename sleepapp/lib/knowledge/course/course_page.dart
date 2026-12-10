@@ -18,6 +18,7 @@ import 'course_controller.dart';
 import 'course_evaluation.dart';
 import 'course_model.dart';
 import 'course_progress.dart';
+import 'sleep_focus.dart';
 
 /// Kursübersicht: alle Schritte in Reihenfolge. Gesperrte Schritte bleiben
 /// sichtbar, mit Vorschau und einem freundlichen Hinweis, was noch fehlt.
@@ -164,6 +165,10 @@ class _CoursePageState extends State<CoursePage> {
               ? _SleepWindowCard(controller: controller)
               : null,
           extraCards: _keepsakeCards(controller.progress),
+          focusStepIds: {
+            for (final focus in sleepFocuses(controller.profileSelection))
+              ...focus.stepIds,
+          },
         );
       },
     );
@@ -183,6 +188,7 @@ class _CourseOverview extends StatelessWidget {
     required this.onHistory,
     this.windowCard,
     this.extraCards = const [],
+    this.focusStepIds = const {},
   });
 
   final CourseEvaluation evaluation;
@@ -193,6 +199,9 @@ class _CourseOverview extends StatelessWidget {
 
   /// Lernnachweis und Erste-Hilfe-Karte, sobald es sie gibt.
   final List<Widget> extraCards;
+
+  /// Schritte, die zum eigenen Schwerpunkt gehören.
+  final Set<String> focusStepIds;
   final DateTime? Function(String stepId) completedAt;
   final bool unlockAll;
 
@@ -317,6 +326,7 @@ class _CourseOverview extends StatelessWidget {
                 _StepTile(
                   status: status,
                   completedAt: completedAt(status.step.id),
+                  important: focusStepIds.contains(status.step.id),
                   onOpen: () => onOpen(status.step),
                 ),
                 const SizedBox(height: 10),
@@ -395,8 +405,11 @@ class _StepTile extends StatelessWidget {
     required this.status,
     required this.completedAt,
     required this.onOpen,
+    this.important = false,
   });
 
+  /// Gehört zum eigenen Schwerpunkt.
+  final bool important;
   final StepStatus status;
   final DateTime? completedAt;
   final VoidCallback onOpen;
@@ -436,7 +449,9 @@ class _StepTile extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '${_stepLabel(step)}: ${step.title}, $stateLabel',
+      label:
+          '${_stepLabel(step)}: ${step.title}, $stateLabel'
+          '${important ? ', für dich wichtig' : ''}',
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
@@ -478,6 +493,10 @@ class _StepTile extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  if (important) ...[
+                    const SizedBox(height: 4),
+                    const _ImportantBadge(),
+                  ],
                   const SizedBox(height: 4),
                   Text(
                     step.preview,
@@ -541,6 +560,40 @@ class _StepTile extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ImportantBadge extends StatelessWidget {
+  const _ImportantBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+    return ExcludeSemantics(
+      child: Text.rich(
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(
+                  Icons.star_outline_rounded,
+                  size: 16,
+                  color: palette.accent,
+                ),
+              ),
+            ),
+            const TextSpan(text: 'Für dich wichtig'),
+          ],
+        ),
+        style: TextStyle(
+          color: palette.accent,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

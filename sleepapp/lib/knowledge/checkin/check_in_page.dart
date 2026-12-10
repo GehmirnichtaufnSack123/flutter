@@ -8,6 +8,7 @@ import '../course/check_in_record.dart';
 import '../course/course_controller.dart';
 import '../course/course_evaluation.dart';
 import '../course/course_progress.dart';
+import '../course/sleep_focus.dart';
 import '../knowledge_model.dart';
 import '../owl_guide.dart';
 import '../owl_voice.dart';
@@ -52,7 +53,8 @@ class CheckInPage extends StatefulWidget {
 }
 
 class _CheckInPageState extends State<CheckInPage> {
-  late final OwlVoice _voice = widget.voice ?? OwlVoice();
+  late final OwlVoice _voice =
+      widget.voice ?? OwlVoice(pace: () => widget.controller.speechPace);
   late final AppLifecycleListener _lifecycle;
   late final DateTime _now = widget.controller.now();
   late final SleepWindowState _windowBefore = widget.controller.sleepWindow;
@@ -99,6 +101,34 @@ class _CheckInPageState extends State<CheckInPage> {
     ],
     answers: _answers,
     nightTypes: _controller.progress.nightTypes.toSet(),
+    focuses: _focuses.toSet(),
+  );
+
+  // Schwerpunkt ------------------------------------------------------------
+
+  /// Was im Tagebuch am meisten auffällt, nur im „Ersten Blick“.
+  late final SleepFocus? _diaryFocus =
+      widget.definition.id == firstLookCheckIn.id
+      ? focusFromDiary(
+          sleepLatency:
+              _comparison.metrics[DiaryMetric.sleepLatency]?.recentAverage,
+          wakeAfterSleepOnset: _comparison
+              .metrics[DiaryMetric.wakeAfterSleepOnset]
+              ?.recentAverage,
+        )
+      : null;
+
+  /// Ob der Schwerpunkt aus dem Tagebuch übernommen wird; null, solange
+  /// nichts entschieden ist. Gespeichert wird beim Abschließen.
+  bool? _takeDiaryFocus;
+
+  List<SleepFocus> get _savedFocuses =>
+      sleepFocuses(_controller.profileSelection);
+
+  List<SleepFocus> get _focuses => sleepFocuses(
+    (kind) => kind == ProfileKind.diaryFocus && _takeDiaryFocus == true
+        ? [_diaryFocus!.name]
+        : _controller.profileSelection(kind),
   );
 
   List<CourseTip> get _tips => selectTips(
@@ -235,6 +265,11 @@ class _CheckInPageState extends State<CheckInPage> {
       targetAfter: _hasWindowPart ? _targetAfter : null,
     );
     try {
+      if (_takeDiaryFocus == true) {
+        await _controller.saveProfileSelection(ProfileKind.diaryFocus, [
+          _diaryFocus!.name,
+        ]);
+      }
       await _controller.saveCheckIn(record, window: _windowAfter);
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
@@ -440,6 +475,15 @@ class _CheckInPageState extends State<CheckInPage> {
         for (final metric in _shownMetrics) ...[
           const SizedBox(height: 12),
           MetricChart(comparison: metric, sentence: sentences[metric.metric]!.text),
+        ],
+        if (widget.definition.id == firstLookCheckIn.id) ...[
+          const SizedBox(height: 12),
+          _FocusReview(
+            saved: _savedFocuses,
+            fromDiary: _diaryFocus,
+            take: _takeDiaryFocus,
+            onChanged: (take) => setState(() => _takeDiaryFocus = take),
+          ),
         ],
         const SizedBox(height: 10),
         Text(
@@ -737,6 +781,85 @@ class _CheckInPageState extends State<CheckInPage> {
           style: TextStyle(color: context.sleepPalette.textMuted, fontSize: 13),
         ),
       ],
+    );
+  }
+}
+
+/// Vergleicht den Schwerpunkt aus der Anamnese mit dem Tagebuch. Fällt dort
+/// etwas anderes auf, entscheidet der User, ob es der neue Schwerpunkt wird.
+class _FocusReview extends StatelessWidget {
+  const _FocusReview({
+    required this.saved,
+    required this.fromDiary,
+    required this.take,
+    required this.onChanged,
+  });
+
+  final List<SleepFocus> saved;
+  final SleepFocus? fromDiary;
+  final bool? take;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.sleepPalette;
+    final found = fromDiary;
+    final labels = saved.map((focus) => '„${focus.label}“').join(' und ');
+    final isNew = found != null && !saved.contains(found);
+    final observation = switch (found) {
+      SleepFocus.fallingAsleep =>
+        'In deinem Tagebuch fällt vor allem das lange Einschlafen auf.',
+      SleepFocus.stayingAsleep =>
+        'In deinem Tagebuch fallen vor allem die Wachzeiten in der Nacht auf.',
+      _ =>
+        'In deinem Tagebuch sticht bisher weder das Einschlafen noch das Wachliegen in der Nacht heraus.',
+    };
+    final conclusion = isNew
+        ? 'Möchtest du „${found.label}“ zu deinem Schwerpunkt machen?'
+        : saved.isEmpty
+        ? 'Wir gehen den Kurs einfach der Reihe nach durch.'
+        : found == null
+        ? 'Wir bleiben bei $labels.'
+        : 'Das passt zu dem, was du mir am Anfang erzählt hast. Wir bleiben bei $labels.';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: palette.accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Dein Schwerpunkt',
+            style: TextStyle(color: palette.text, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '$observation $conclusion',
+            style: TextStyle(color: palette.text, height: 1.45),
+          ),
+          if (isNew) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Ja, übernehmen'),
+                  selected: take == true,
+                  onSelected: (_) => onChanged(true),
+                ),
+                ChoiceChip(
+                  label: const Text('Nein, so lassen'),
+                  selected: take == false,
+                  onSelected: (_) => onChanged(false),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

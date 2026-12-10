@@ -37,7 +37,7 @@ final class NewDiaryEntries extends UnlockRule {
 /// Nächte eingetragen sind (Ausgangswoche für das Schlaffenster).
 // TODO(fachlich): 7 Nächte innerhalb von 14 Tagen als Ausgangswoche prüfen
 // lassen. Die AWMF S3-Leitlinie Insomnie (2025) und Edinger et al. (2021)
-// setzen ein ein- bis zweiwöchiges Schlafprotokoll vor der Schlafrestriktion.
+// setzen ein ein- bis zweiwöchiges Schlaftagebuch vor der Bettzeitrestriktion.
 final class ValidBaseline extends UnlockRule {
   const ValidBaseline({this.nights = 7, this.withinDays = 14});
 

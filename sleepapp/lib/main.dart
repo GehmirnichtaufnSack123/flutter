@@ -332,7 +332,7 @@ class _SleepEducationSheet extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'CBT-I & Schlafrestriktion',
+                  'CBT-I & Bettzeitrestriktion',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     color: palette.text,
                     fontWeight: FontWeight.w700,
@@ -352,8 +352,8 @@ class _SleepEducationSheet extends StatelessWidget {
             'wissenschaftlich gut untersuchtes Verfahren für anhaltende '
             'Schlafprobleme. Sie verbindet Schlafwissen mit einem '
             'hilfreichen Umgang mit belastenden Gedanken und mit Gewohnheiten '
-            'rund ums Bett. Die Schlafrestriktion ist einer ihrer Bausteine: '
-            'Die Zeit im Bett wird anhand eines Schlafprotokolls an den '
+            'rund ums Bett. Die Bettzeitrestriktion ist einer ihrer Bausteine: '
+            'Die Zeit im Bett wird anhand des Schlaftagebuchs an den '
             'tatsächlichen Schlaf angepasst. SleepAI stellt einzelne Ideen '
             'daraus vor und hilft dir, deinen Schlaf zu beobachten.',
             style: TextStyle(color: palette.textMuted, height: 1.55),
@@ -365,7 +365,7 @@ class _SleepEducationSheet extends StatelessWidget {
             body:
                 'Dein Bettzeit-Ziel legt fest, wie viel Zeit du im Bett '
                 'verbringst. Du legst es im Kurs gemeinsam mit Elli fest, '
-                'sobald du eine Woche Schlafprotokoll hast. Der Vorschlag '
+                'sobald du eine Woche Schlaftagebuch geführt hast. Der Vorschlag '
                 'entspricht deiner durchschnittlichen Schlafdauer, mindestens '
                 'aber fünf Stunden. Die Schlafeffizienz zeigt, welchen Anteil '
                 'deiner Zeit im Bett du tatsächlich geschlafen hast. Im '
@@ -374,7 +374,7 @@ class _SleepEducationSheet extends StatelessWidget {
                 'verlängern. Deutlich unter 85 % gibt es nur einen Hinweis. '
                 'Die App ändert das Ziel nie von allein, du entscheidest. '
                 'Die Werte 90 % und 85 % sind Richtwerte aus Studien. Die '
-                'Methode beruht auf der Schlafrestriktion, einem Baustein der '
+                'Methode beruht auf der Bettzeitrestriktion, einem Baustein der '
                 'CBT-I (KVT-I).',
           ),
           const SizedBox(height: 14),
@@ -533,7 +533,7 @@ class _BedTargetPanel extends StatelessWidget {
     final hasTarget = window?.activeTarget != null;
     final detail =
         description?.detail ??
-        'Dein Ziel planst du im Kurs, sobald du eine Woche Schlafprotokoll hast.';
+        'Dein Ziel planst du im Kurs, sobald du eine Woche Schlaftagebuch geführt hast.';
 
     return _Panel(
       color: palette.surfaceRaised.withValues(alpha: 0.95),
@@ -595,7 +595,7 @@ class _BedTargetPanel extends StatelessWidget {
               TextButton.icon(
                 onPressed: onExplain,
                 icon: const Icon(Icons.info_outline, size: 16),
-                label: const Text('CBT-I & Schlafrestriktion verstehen'),
+                label: const Text('CBT-I & Bettzeitrestriktion verstehen'),
                 style: TextButton.styleFrom(
                   foregroundColor: palette.accent,
                   visualDensity: VisualDensity.compact,
@@ -695,6 +695,11 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
   TimeOfDay _lightsOut = const TimeOfDay(hour: 23, minute: 15);
   TimeOfDay _finalWake = const TimeOfDay(hour: 6, minute: 45);
   TimeOfDay _outOfBed = const TimeOfDay(hour: 7, minute: 0);
+
+  /// „Licht aus“ folgt dem Zubettgehen und „Aufgestanden“ dem Aufwachen,
+  /// bis man das Feld in diesem Eintrag selbst einstellt.
+  bool _lightsOutFollows = true;
+  bool _outOfBedFollows = true;
   int _latency = 15;
   int _awakenings = 0;
   int _waso = 0;
@@ -753,6 +758,8 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
     }
     _date = date;
     _existing = null;
+    _lightsOutFollows = true;
+    _outOfBedFollows = true;
     // Vorbelegung mit dem jüngsten Eintrag; Bewertungen und optionale
     // Angaben beginnen leer, weil sie sich von Nacht zu Nacht ändern.
     final latest = widget.entries.firstOrNull;
@@ -781,6 +788,9 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
     _lightsOut = _parseTime(entry.lightsOutTime);
     _finalWake = _parseTime(entry.finalWakeTime);
     _outOfBed = _parseTime(entry.outOfBedTime);
+    // Unterschiedliche Zeiten wurden bewusst so eingetragen.
+    _lightsOutFollows = _lightsOut == _bedTime;
+    _outOfBedFollows = _outOfBed == _finalWake;
     _latency = entry.sleepLatencyMinutes;
     _awakenings = entry.awakeningCount;
     _waso = entry.wakeAfterSleepOnsetMinutes;
@@ -813,6 +823,26 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
   ) async {
     final chosen = await _chooseTime(current);
     if (chosen != null) setState(() => assign(chosen));
+  }
+
+  void _setBedTime(TimeOfDay time) {
+    _bedTime = time;
+    if (_lightsOutFollows) _lightsOut = time;
+  }
+
+  void _setLightsOut(TimeOfDay time) {
+    _lightsOut = time;
+    _lightsOutFollows = false;
+  }
+
+  void _setFinalWake(TimeOfDay time) {
+    _finalWake = time;
+    if (_outOfBedFollows) _outOfBed = time;
+  }
+
+  void _setOutOfBed(TimeOfDay time) {
+    _outOfBed = time;
+    _outOfBedFollows = false;
   }
 
   SleepEntry _buildEntry() {
@@ -965,7 +995,8 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Uhrzeit im 24-Stunden-Format · Stunde und Minute separat eingeben',
+                'Uhrzeit im 24-Stunden-Format. „Licht aus“ und „Aufgestanden“ '
+                'passen sich an, bis du sie selbst einstellst.',
                 style: TextStyle(color: palette.textMuted, fontSize: 12),
               ),
               const SizedBox(height: 8),
@@ -975,8 +1006,7 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
                     child: _TimePicker(
                       label: 'Ins Bett gegangen',
                       value: _bedTime,
-                      onTap: () =>
-                          _pickTime(_bedTime, (time) => _bedTime = time),
+                      onTap: () => _pickTime(_bedTime, _setBedTime),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -984,8 +1014,7 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
                     child: _TimePicker(
                       label: 'Licht aus',
                       value: _lightsOut,
-                      onTap: () =>
-                          _pickTime(_lightsOut, (time) => _lightsOut = time),
+                      onTap: () => _pickTime(_lightsOut, _setLightsOut),
                     ),
                   ),
                 ],
@@ -1017,8 +1046,7 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
                     child: _TimePicker(
                       label: 'Endgültig aufgewacht',
                       value: _finalWake,
-                      onTap: () =>
-                          _pickTime(_finalWake, (time) => _finalWake = time),
+                      onTap: () => _pickTime(_finalWake, _setFinalWake),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1026,8 +1054,7 @@ class _SleepEntryFormState extends State<_SleepEntryForm> {
                     child: _TimePicker(
                       label: 'Aufgestanden',
                       value: _outOfBed,
-                      onTap: () =>
-                          _pickTime(_outOfBed, (time) => _outOfBed = time),
+                      onTap: () => _pickTime(_outOfBed, _setOutOfBed),
                     ),
                   ),
                 ],

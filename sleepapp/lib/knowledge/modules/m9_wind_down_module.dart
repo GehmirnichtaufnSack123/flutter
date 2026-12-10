@@ -192,7 +192,7 @@ const windDownModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Regelmäßig, auch an guten Tagen und ohne Druck',
-          feedback: 'Genau. Entspannung ist eine Fertigkeit, die mit dem Üben wächst.',
+          feedback: 'Entspannung ist eine Fertigkeit, die mit dem Üben wächst.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -211,7 +211,7 @@ const windDownModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Ruhige Dinge außerhalb des Betts, etwa Lesen auf dem Sofa',
-          feedback: 'Genau. So trennst du den Tag von der Nacht, und das Bett bleibt für den Schlaf.',
+          feedback: 'So trennst du den Tag von der Nacht, und das Bett bleibt für den Schlaf.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),
@@ -230,7 +230,7 @@ const windDownModule = KnowledgeModule(
         ),
         QuizOption(
           text: 'Das ist normal, die Übung soll beruhigen und muss keinen Schlaf erzwingen',
-          feedback: 'Genau. Ob du ruhiger wirst, zählt mehr als die Frage, ob du sofort einschläfst.',
+          feedback: 'Ob du ruhiger wirst, zählt mehr als die Frage, ob du sofort einschläfst.',
           isCorrect: true,
           mood: OwlMood.pleased,
         ),

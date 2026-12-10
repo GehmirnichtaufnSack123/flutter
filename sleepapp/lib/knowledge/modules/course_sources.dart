@@ -41,10 +41,28 @@ const watson2015 = KnowledgeSource(
   url: 'https://doi.org/10.5664/jcsm.4758',
 );
 
+const auger2015 = KnowledgeSource(
+  citation:
+      'Auger et al. (2015): Clinical Practice Guideline for the Treatment of Intrinsic Circadian Rhythm Sleep-Wake Disorders. J Clin Sleep Med 11(10), 1199–1236.',
+  url: 'https://doi.org/10.5664/jcsm.5100',
+);
+
 const spielman1987 = KnowledgeSource(
   citation:
       'Spielman, Caruso & Glovinsky (1987): A behavioral perspective on insomnia treatment. Psychiatr Clin North Am 10(4), 541–553.',
   url: 'https://pubmed.ncbi.nlm.nih.gov/3332317/',
+);
+
+const maurer2018 = KnowledgeSource(
+  citation:
+      'Maurer, Espie & Kyle (2018): How does sleep restriction therapy for insomnia work? A systematic review of mechanistic evidence and the introduction of the Triple-R model. Sleep Med Rev 42, 127–138.',
+  url: 'https://www.phc.ox.ac.uk/publications/867654',
+);
+
+const maurer2021 = KnowledgeSource(
+  citation:
+      'Maurer et al. (2021): The clinical effects of sleep restriction therapy for insomnia: A meta-analysis of randomised controlled trials. Sleep Med Rev.',
+  url: 'https://pubmed.ncbi.nlm.nih.gov/33984745/',
 );
 
 const kyle2014 = KnowledgeSource(
